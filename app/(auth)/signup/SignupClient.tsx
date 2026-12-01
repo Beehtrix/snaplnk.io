@@ -422,7 +422,7 @@ if (result && 'success' in result) setMessage({ type: 'success', text: result.su
           >
             <div className="hidden lg:flex relative w-full h-full border bg-white/90 border-black/20 rounded-2xl overflow-hidden mask-b-from-20% mask-r-from-20% mask-r-to-100% mask-b-to-100% shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(25,28,33,0.02),0px_0px_0px_1px_rgba(25,28,33,0.08)]">
                 <Image
-                                src="/snaplnk.webp"
+                                src="/snaplnk.png"
                                 width={900}
                                 height={900}  
                                 alt={"snaplnk.io"}

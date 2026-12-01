@@ -51,7 +51,7 @@
     "@types/streamifier": "^0.1.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
-    "supabase": "^2.109.1",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^3.2.4"

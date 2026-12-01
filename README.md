@@ -120,7 +120,7 @@ npx supabase link --project-ref your-project-ref
 npx supabase db push
 ```
 
-> ⚠️ **Known gap:** the core `links` and `click_events` tables and their RPC functions are not in the migrations yet, so a fresh database is incomplete. Adding them is a [high-priority issue](https://github.com/Hilal-11/snaplnk.io/issues?q=is%3Aissue+is%3Aopen+migrations); help is very welcome.
+> ⚠️ **Known gap:** the core `links` and `click_events` tables and their RPC functions are not in the migrations yet, so a fresh database is incomplete. Adding them is [issue #18](https://github.com/Hilal-11/snaplnk.io/issues/18); help is very welcome.
 
 ### 4. Run it
 
@@ -218,14 +218,14 @@ Found a security problem? Please follow the **[security policy](SECURITY.md)** a
 - [x] Bio pages with templates
 - [x] Click analytics (devices, countries, referrers)
 - [x] Tags, archive, trash, admin panel
-- [ ] Password-protected links
-- [ ] Custom domains
-- [ ] QR code styling (colours, logo, SVG)
-- [ ] UTM builder
-- [ ] Public API with API keys
-- [ ] Bio page image uploads and view analytics
+- [ ] [Password-protected links](https://github.com/Hilal-11/snaplnk.io/issues/16)
+- [ ] [Custom domains](https://github.com/Hilal-11/snaplnk.io/issues/31)
+- [ ] [QR code styling and SVG download](https://github.com/Hilal-11/snaplnk.io/issues/29)
+- [ ] [UTM builder](https://github.com/Hilal-11/snaplnk.io/issues/30)
+- [ ] [Public API with API keys](https://github.com/Hilal-11/snaplnk.io/issues/32)
+- [ ] [Bio page image uploads](https://github.com/Hilal-11/snaplnk.io/issues/33) and [view analytics](https://github.com/Hilal-11/snaplnk.io/issues/34)
 
-See the [open issues](https://github.com/Hilal-11/snaplnk.io/issues) for details.
+See the full **[🗺️ Roadmap](https://github.com/Hilal-11/snaplnk.io/issues/38)**.
 
 ---
 

@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/Hilal-11/snaplnk.io/security/advisories/new
+    about: Please report security issues privately, not as public issues.
+  - name: 🚩 Report an abusive short link
+    url: https://github.com/Hilal-11/snaplnk.io/security/advisories/new
+    about: Phishing or malware behind a snaplnk link? Report it privately.
+  - name: 💬 Questions & ideas
+    url: https://github.com/Hilal-11/snaplnk.io/discussions
+    about: Ask questions and share ideas in GitHub Discussions.
+  - name: 🌐 Try Snaplnk
+    url: https://snaplnk.pro
+    about: Open the live app.

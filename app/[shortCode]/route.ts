@@ -1,4 +1,3 @@
-
 // app/[shortCode]/route.ts
 // Short-link redirect: the busiest endpoint. The link is read from the shared cache
 // (see lib/cache), and the click is recorded after the redirect has been sent.
@@ -8,10 +7,6 @@ import { remember } from "@/lib/cache/remote";
 import { createPublicClient } from "@/lib/supabase/public";
 import { isPrefetch } from "@/lib/utils/isPrefetch";
 import { parseClickInfo, type ClickInfo } from "@/lib/utils/parseClickInfo";
-import { after, NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { parseClickInfo } from "@/lib/utils/parseClickInfo";
-
 
 type Params = { params: Promise<{ shortCode: string }> };
 
@@ -73,27 +68,6 @@ async function logClick(linkId: string, click: ClickInfo) {
   const supabase = createPublicClient();
   const { error } = await supabase.from("click_events").insert({ link_id: linkId, ...click });
   if (error) console.error("[short link] click insert", error.message);
-
-  const clickInfo = parseClickInfo(request);
-
-  after(() =>
-    logClick(supabase, link.id, clickInfo).catch((err) =>
-      console.error("Click logging failed:", err)
-    )
-  );
-
-  return NextResponse.redirect(link.original_url, 302);
-}
-
-async function logClick(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  linkId: string,
-  clickInfo: ReturnType<typeof parseClickInfo>
-) {
-  await supabase.from("click_events").insert({
-    link_id: linkId,
-    ...clickInfo,
-  });
 
   // only count real, non-bot visits toward the click counter
   if (!click.is_bot) {

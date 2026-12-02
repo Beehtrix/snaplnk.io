@@ -20,7 +20,7 @@ export type BioPageRow = {
 
 export type DayCount = { day: string; count: number };
 export type DailyClicks = { click_date: string; count: number };
-type Stats = { links: DayCount[]; clicks: DayCount[]; qr: DayCount[] };
+type Stats = { links: DayCount[]; clicks: DayCount[]; qr: DayCount[]; bio: DayCount[] };
 
 const loadBioPages = () => fetchApi<BioPageRow[]>("/api/bio/pages", "Failed to load bio pages");
 const loadStats = () => fetchApi<Stats>("/api/analytics/stats", "Failed to load stats");
@@ -75,7 +75,9 @@ export function warmPage(href: string, uid: string, isCached: (key: readonly unk
     const stats = keys.stats(uid);
     const daily = keys.dailyClicks(uid, "30d");
     const clicks = keys.clicks(uid, undefined, "30d");
+    const bio = keys.bioPages(uid);
     if (!isCached(stats)) void preload(stats, loadStats);
+    if (!isCached(bio)) void preload(bio, loadBioPages);
     if (!isCached(daily)) void preload(daily, ([, , r]) => fetchApi<DailyClicks[]>(`/api/analytics/overview?range=${r}`, "Failed to load analytics"));
     if (!isCached(clicks)) void preload(clicks, ([, owner, , r]) => fetchClicks(owner, undefined, r));
   }

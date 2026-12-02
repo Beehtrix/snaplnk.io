@@ -17,14 +17,16 @@ export async function GET() {
   try {
     const data = await remember(statsKey(user.id), STATS_TTL_SEC, async () => {
       const args = { p_owner: user.id, p_days: DAYS };
-      const [links, clicks, qr] = await Promise.all([
+      const [links, clicks, qr, bio] = await Promise.all([
         supabase.rpc("daily_link_counts", args),
         supabase.rpc("daily_click_counts", args),
         supabase.rpc("daily_qr_counts", args),
+        supabase.rpc("daily_bio_page_counts", args),
       ]);
       const error = links.error ?? clicks.error ?? qr.error;
       if (error) throw new Error(error.message);
-      return { links: links.data ?? [], clicks: clicks.data ?? [], qr: qr.data ?? [] };
+      // The bio chart is a small extra: without it the other cards still load.
+      return { links: links.data ?? [], clicks: clicks.data ?? [], qr: qr.data ?? [], bio: bio.data ?? [] };
     });
     return NextResponse.json({ data });
   } catch (err) {

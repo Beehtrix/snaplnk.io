@@ -11,6 +11,8 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "dashboard", "signup", "signin", "login", "logout", "register", "callback",
   "pricing", "faq", "faqs", "docs", "blog", "blogs", "about", "terms", "privacy",
   "contact", "features", "changelog", "usage", "templates", "status", "health",
+  // short-link status pages / historical redirect targets (hyphen forms via isReservedAlias)
+  "not_found", "link_not_found", "link_expired",
   // dashboard segments
   "links", "analytics", "qr_codes", "bio_pages", "archived", "expired", "deleted",
   "tags", "domains", "profile", "team", "api_keys", "billing", "settings", "new",

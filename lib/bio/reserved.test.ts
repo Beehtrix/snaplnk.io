@@ -66,7 +66,20 @@ describe("validateUsername", () => {
 });
 
 describe("isReservedAlias", () => {
-  it.each(["dashboard", "Dashboard", "qr-codes", "api-keys", "bio", "go", "snaplnk-promo"])("blocks %s", (a) => {
+  it.each([
+    "dashboard",
+    "Dashboard",
+    "qr-codes",
+    "api-keys",
+    "bio",
+    "go",
+    "snaplnk-promo",
+    "not-found",
+    "not_found",
+    "expired",
+    "link-not-found",
+    "link_expired",
+  ])("blocks %s", (a) => {
     expect(isReservedAlias(a)).toBe(true);
   });
   it.each(["summer-sale", "my_link", "launch2026"])("allows %s", (a) => {

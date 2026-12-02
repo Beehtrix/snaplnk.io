@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { parseClickInfo } from "@/lib/utils/parseClickInfo";
 
@@ -28,22 +28,22 @@ export async function GET(request: NextRequest, { params }: Params) {
     return NextResponse.redirect(new URL("/expired", request.url));
   }
 
-  const response = NextResponse.redirect(link.original_url, 302);
+  const clickInfo = parseClickInfo(request);
 
-  logClick(supabase, link.id, request).catch((err) =>
-    console.error("Click logging failed:", err)
+  after(() =>
+    logClick(supabase, link.id, clickInfo).catch((err) =>
+      console.error("Click logging failed:", err)
+    )
   );
 
-  return response;
+  return NextResponse.redirect(link.original_url, 302);
 }
 
 async function logClick(
   supabase: Awaited<ReturnType<typeof createClient>>,
   linkId: string,
-  request: NextRequest
+  clickInfo: ReturnType<typeof parseClickInfo>
 ) {
-  const clickInfo = parseClickInfo(request);
-
   await supabase.from("click_events").insert({
     link_id: linkId,
     ...clickInfo,

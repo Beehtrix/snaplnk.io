@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { requireAdminAction } from "@/lib/admin/requireAdmin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ADMIN_STATS_TAG, expireBioPage, forgetLinks } from "@/lib/cache/keys";
 import { writeAudit } from "@/lib/admin/audit";
 import { rateLimit } from "@/lib/admin/ratelimit";
 import { deleteFromCloudinary } from "@/lib/utils/cloudinary";
@@ -98,7 +99,10 @@ export async function deleteUser(input: { userId: string; confirm: string }): Pr
 
   const id = g.target.id;
   // Gather QR images first; then remove rows children-first (click_events → links), then the auth user.
-  const { data: links } = await g.db.from("links").select("id, qr_code_public_id").eq("owner", id);
+  const [{ data: links }, { data: bioRows }] = await Promise.all([
+    g.db.from("links").select("id, short_code, qr_code_public_id").eq("owner", id),
+    g.db.from("bio_pages").select("username").eq("owner", id),
+  ]);
   const linkIds = (links ?? []).map((l) => l.id as string);
   if (linkIds.length) {
     const { error: ceErr } = await g.db.from("click_events").delete().in("link_id", linkIds);
@@ -108,6 +112,8 @@ export async function deleteUser(input: { userId: string; confirm: string }): Pr
   if (lErr) return { ok: false, error: "Couldn't delete this user's links." };
   await g.db.from("feedback").delete().eq("user_id", id);
   await g.db.from("bio_pages").delete().eq("owner", id);
+  await forgetLinks(id, (links ?? []).map((l) => l.short_code as string));
+  (bioRows ?? []).forEach((r) => expireBioPage(r.username as string));
   const { error: uErr } = await g.db.auth.admin.deleteUser(id);
   if (uErr) return { ok: false, error: `Links were removed but the account couldn't be deleted: ${uErr.message}` };
 
@@ -122,6 +128,6 @@ export async function deleteUser(input: { userId: string; confirm: string }): Pr
     ip: await ip(),
   });
   revalidatePath("/admin/users");
-  revalidateTag("admin-stats", "max");
+  revalidateTag(ADMIN_STATS_TAG, "max");
   return { ok: true, message: "User and all their data were deleted." };
 }

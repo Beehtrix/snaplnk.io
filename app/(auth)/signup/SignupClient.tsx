@@ -2,6 +2,7 @@
 
 import Logo from "@/components/Logo";
 import { useState } from 'react'
+import { useResetOnHide } from '@/hooks/useResetOnHide'
 import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import { FcGoogle } from 'react-icons/fc'
@@ -137,6 +138,8 @@ export default function LoginPage() {
   const [emailError, setEmailError]   = useState('')
   const [passwordError, setPasswordError] = useState('')
   const [message, setMessage]         = useState<{ type: 'error' | 'success'; text: string } | null>(null)
+  // Never keep a password in a page the user has left.
+  useResetOnHide(() => setPassword(''))
 
   const isBanned      = searchParams.get('error') === 'banned'
   // Where to go after signing in (e.g. back to the create form with the pasted URL).

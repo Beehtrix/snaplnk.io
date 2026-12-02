@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
+import { useUser } from "@/hooks/useUser";
 import { createClient } from "@/lib/supabase/client";
 import {
   FiChevronDown,
@@ -16,34 +15,14 @@ import {
 import Image from "next/image";
 
 export default function HeaderAuthSection() {
-  const [user, setUser] = useState<User | null>(null);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const router = useRouter();
-  const supabase = createClient();
-
-  useEffect(() => {
-    // A guest (anonymous) user has a session but is NOT logged in
-    const toRealUser = (u: User | null | undefined) =>
-      u && !u.is_anonymous ? u : null;
-
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(toRealUser(data.user));
-      setLoading(false);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(toRealUser(session?.user));
-    });
-
-    return () => listener.subscription.unsubscribe();
-  }, []);
+  const { user: sessionUser, loading } = useUser();
+  // A guest (anonymous) user has a session but is NOT logged in
+  const user = sessionUser && !sessionUser.is_anonymous ? sessionUser : null;
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    setOpen(false);
-    router.push("/");
-    router.refresh();
+    await createClient().auth.signOut();
+    window.location.replace("/");
   };
 
   if (loading) {

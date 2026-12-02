@@ -1,7 +1,7 @@
 "use client";
 
 import Logo from "@/components/Logo";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { FiMenu } from "react-icons/fi";
 import { AnimatePresence, motion } from "motion/react";
 import Sidebar from "./Sidebar";
@@ -17,7 +17,9 @@ export default function DashboardShell({
   return (
     <div className="font-sans flex min-h-screen bg-neutral-50 relative">
       {/* Desktop sidebar */}
-      <Sidebar />
+      <Suspense fallback={<aside className="hidden lg:flex w-68 h-screen sticky top-0 border-r border-neutral-200/80 bg-white" />}>
+        <Sidebar />
+      </Suspense>
 
       {/* Mobile drawer */}
       <AnimatePresence>
@@ -59,7 +61,9 @@ export default function DashboardShell({
             <FiMenu className="text-lg text-neutral-700" />
           </button>
         </header>
-        <DashboardHeader />
+        <Suspense fallback={<div className="hidden lg:block h-16 border-b border-neutral-200/80 bg-white/80" />}>
+          <DashboardHeader />
+        </Suspense>
         <main className="relative flex-1 p-4 lg:p-8">
           {/* Decorative grid band: only the top of each page, fading out */}
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-grid mask-fade-radial" />

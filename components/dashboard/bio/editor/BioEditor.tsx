@@ -24,6 +24,7 @@ import { Spinner } from "@/components/ui/spinner";
 import BioRenderer from "@/components/bio/BioRenderer";
 import { BIO_SCHEMA_VERSION, bioDocumentSchema, getPlaceholderBlocks, type Block } from "@/lib/bio/blocks";
 import { themeSchema, type ThemeInput } from "@/lib/bio/theme";
+import { refreshBioPages } from "@/lib/dashboard/cache";
 import { getBaseUrl } from "@/lib/utils/getShortUrl";
 import BlockList from "./BlockList";
 import DesignPanel from "./DesignPanel";
@@ -146,6 +147,7 @@ export default function BioEditor({
           return false;
         }
         versionRef.current = json.data.version;
+        refreshBioPages(); // the list of pages shows the draft
         // Only mark saved if nothing changed while the request was in flight.
         setStatus(docRef.current === current ? "saved" : "unsaved");
         return true;
@@ -288,6 +290,7 @@ export default function BioEditor({
       setHasChanges(false);
       if (json.warnings?.length) setPublishIssues({ errors: [], warnings: json.warnings });
       showToast("Published! Your page is live.");
+      refreshBioPages();
       track("bio_page_publish", { blocks: docRef.current.blocks.length });
     } finally {
       setPublishing(false);
@@ -301,6 +304,7 @@ export default function BioEditor({
       if (res.ok) {
         setIsPublished(false);
         setHasChanges(true);
+        refreshBioPages();
         showToast("Your page is offline.");
       } else showToast("Couldn't unpublish");
     } finally {

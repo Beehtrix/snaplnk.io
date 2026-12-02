@@ -1,8 +1,9 @@
 // lib/admin/queries.ts
 // Typed server-side data access for the admin dashboard. Only call from code that has
 // passed requireAdmin()/requireAdminApi(). Heavy aggregates are cached for 60s.
-import { unstable_cache } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ADMIN_STATS_TAG } from "@/lib/cache/keys";
 import { PAGE_SIZE } from "./params";
 
 export type AdminUserRow = {
@@ -220,21 +221,20 @@ export async function errorGroups(resolved: boolean, page: number) {
 }
 
 // ---------------------------------------------------------------- overview (cached 60s)
-export const getOverview = unstable_cache(
-  async (from: string, to: string): Promise<Overview> =>
-    unwrap(await createAdminClient().rpc("admin_overview", { p_from: from, p_to: to }), "overview") as Overview,
-  ["admin-overview"],
-  { revalidate: 60, tags: ["admin-stats"] }
-);
+export async function getOverview(from: string, to: string): Promise<Overview> {
+  "use cache: remote";
+  cacheTag(ADMIN_STATS_TAG);
+  cacheLife("adminStats");
+  return unwrap(await createAdminClient().rpc("admin_overview", { p_from: from, p_to: to }), "overview") as Overview;
+}
 
-export const getTimeseries = unstable_cache(
-  async (from: string, to: string): Promise<DailyPoint[]> => {
-    const rows = unwrap(await createAdminClient().rpc("admin_timeseries", { p_from: from, p_to: to }), "timeseries") as DailyPoint[];
-    return rows.map((r) => num(r, ["pageviews", "visitors", "signups", "links", "clicks"]));
-  },
-  ["admin-timeseries"],
-  { revalidate: 60, tags: ["admin-stats"] }
-);
+export async function getTimeseries(from: string, to: string): Promise<DailyPoint[]> {
+  "use cache: remote";
+  cacheTag(ADMIN_STATS_TAG);
+  cacheLife("adminStats");
+  const rows = unwrap(await createAdminClient().rpc("admin_timeseries", { p_from: from, p_to: to }), "timeseries") as DailyPoint[];
+  return rows.map((r) => num(r, ["pageviews", "visitors", "signups", "links", "clicks"]));
+}
 
 export const BREAKDOWN_DIMS = [
   "page",
@@ -253,14 +253,13 @@ export const BREAKDOWN_DIMS = [
 ] as const;
 export type BreakdownDim = (typeof BREAKDOWN_DIMS)[number];
 
-export const getBreakdown = unstable_cache(
-  async (from: string, to: string, dim: BreakdownDim, limit = 8): Promise<Labelled[]> => {
-    const rows = unwrap(
-      await createAdminClient().rpc("admin_breakdown", { p_from: from, p_to: to, p_dim: dim, p_limit: limit }),
-      `breakdown ${dim}`
-    ) as Labelled[];
-    return rows.map((r) => ({ label: r.label, value: Number(r.value) }));
-  },
-  ["admin-breakdown"],
-  { revalidate: 60, tags: ["admin-stats"] }
-);
+export async function getBreakdown(from: string, to: string, dim: BreakdownDim, limit = 8): Promise<Labelled[]> {
+  "use cache: remote";
+  cacheTag(ADMIN_STATS_TAG);
+  cacheLife("adminStats");
+  const rows = unwrap(
+    await createAdminClient().rpc("admin_breakdown", { p_from: from, p_to: to, p_dim: dim, p_limit: limit }),
+    `breakdown ${dim}`
+  ) as Labelled[];
+  return rows.map((r) => ({ label: r.label, value: Number(r.value) }));
+}

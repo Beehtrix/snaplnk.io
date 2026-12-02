@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { getBaseUrl, getShortUrl, getShortUrlDisplay } from "@/lib/utils/getShortUrl";
@@ -27,6 +28,8 @@ import { FormField } from "@/components/dashboard/links/LinkDialogs";
 import { downloadQr, faviconFor, hostnameOf, shareUrl } from "@/components/dashboard/links/utils";
 import type { LinkItem } from "@/components/dashboard/links/types";
 import { usePrefs } from "@/hooks/usePrefs";
+import { useResetOnHide } from "@/hooks/useResetOnHide";
+import { addCreatedLink } from "@/lib/dashboard/cache";
 import { expiryFromPrefs, expiryLabel } from "@/lib/prefs";
 
 type Variant = "link" | "qr";
@@ -57,7 +60,13 @@ function todayInput() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export default function CreateLinkForm({ variant, initialUrl = "" }: { variant: Variant; initialUrl?: string }) {
+/** The form starts over when another destination is linked to (?url=). */
+export default function CreateLinkForm({ variant }: { variant: Variant }) {
+  const url = useSearchParams().get("url") ?? "";
+  return <LinkForm key={url} variant={variant} initialUrl={url} />;
+}
+
+function LinkForm({ variant, initialUrl }: { variant: Variant; initialUrl: string }) {
   const copy = COPY[variant];
   const [url, setUrl] = useState(initialUrl);
   const [title, setTitle] = useState("");
@@ -79,6 +88,11 @@ export default function CreateLinkForm({ variant, initialUrl = "" }: { variant: 
     setError(null);
     setCreated(null);
   }
+
+  // A finished form opens empty next time; an unfinished one keeps what was typed.
+  useResetOnHide(() => {
+    if (created) reset();
+  });
 
   async function handleCreate(e?: React.FormEvent) {
     e?.preventDefault();
@@ -113,6 +127,7 @@ export default function CreateLinkForm({ variant, initialUrl = "" }: { variant: 
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return setError(json.error ?? "Something went wrong");
       setCreated(json.data as LinkItem);
+      addCreatedLink(json.data as LinkItem);
       if (prefs.autoCopy && json.data?.short_code) {
         navigator.clipboard.writeText(getShortUrl(json.data.short_code)).catch(() => undefined);
       }

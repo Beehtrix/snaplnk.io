@@ -26,7 +26,10 @@ import { IoListSharp } from "react-icons/io5";
 import { TiDocumentText } from "react-icons/ti";
 import { TbQrcode } from "react-icons/tb";
 import { HiOutlineExternalLink } from "react-icons/hi";
+import { useSWRConfig, unstable_serialize } from "swr";
 import UserMenu from "./UserMenu";
+import { warmPage } from "@/hooks/useDashboardData";
+import { useUser } from "@/hooks/useUser";
 import { motion } from "motion/react";
 
 const navGroups = [
@@ -73,6 +76,12 @@ const ExternalPages = [
 
 export default function Sidebar({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
+  const { user } = useUser();
+  const { cache } = useSWRConfig();
+  // Loads a page's data while the pointer is still on its link.
+  const warm = (href: string) => {
+    if (user) warmPage(href, user.id, (key) => cache.get(unstable_serialize(key))?.data !== undefined);
+  };
   // Separate layout ids so the desktop and mobile instances never animate into each other.
   const pillId = mobile ? "sidebar-pill-mobile" : "sidebar-pill";
 
@@ -127,6 +136,8 @@ export default function Sidebar({ mobile = false }: { mobile?: boolean }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      onMouseEnter={() => warm(item.href)}
+                      onFocus={() => warm(item.href)}
                       aria-current={isActive ? "page" : undefined}
                       className={`group relative flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150 ${
                         isActive ? "text-white" : "text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950"
@@ -165,6 +176,7 @@ export default function Sidebar({ mobile = false }: { mobile?: boolean }) {
                 <li key={pages.href}>
                   <Link
                     href={pages.href}
+                    prefetch={false}
                     className={`group relative w-full flex items-center gap-2.5 px-3 py-[5px] rounded-md text-sm font-medium transition-colors duration-150 ${
                       isActive
                         ? "btn-primary text-white"

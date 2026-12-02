@@ -8,8 +8,6 @@ import { Badge, EmptyState, PageHeader, Pagination, Panel, TableWrap, Th, inputC
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Audit log" };
-export const dynamic = "force-dynamic";
-
 const ACTIONS = [
   "admin.login",
   "admin.login_denied",

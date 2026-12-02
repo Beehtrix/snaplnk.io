@@ -1,4 +1,4 @@
-// Plain module (no "use client") so the server page can validate ?tab= values.
+// Valid ?tab= values for the settings page.
 export const SETTINGS_TAB_IDS = ["profile", "account", "preferences", "appearance", "security", "data", "danger"] as const;
 export type SettingsTab = (typeof SETTINGS_TAB_IDS)[number];
 

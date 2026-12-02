@@ -8,8 +8,6 @@ import { Badge, EmptyState, PageHeader, Pagination, Panel } from "@/components/a
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Feedback" };
-export const dynamic = "force-dynamic";
-
 type FeedbackRow = {
   id: string | number;
   user_id: string | null;

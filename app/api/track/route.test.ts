@@ -15,7 +15,9 @@ vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/ser
 vi.mock("@vercel/functions", () => ({ geolocation: () => ({ country: "IN", city: "Srinagar" }) }));
 vi.mock("@/lib/admin/ratelimit", () => ({ rateLimit: async () => db.allow }));
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: db.user } }) } }),
+  createClient: async () => ({
+    auth: { getClaims: async () => ({ data: db.user && { claims: { ...db.user, sub: db.user.id } }, error: null }) },
+  }),
 }));
 vi.mock("@/lib/supabase/admin", () => ({
   hasServiceRole: () => true,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -26,7 +26,7 @@ import {
   type SectionProps,
 } from "./sections";
 import { Toast } from "./ui";
-import type { SettingsTab } from "./tabs";
+import { parseSettingsTab, type SettingsTab } from "./tabs";
 
 const SETTINGS_TABS = [
   { id: "profile", label: "Profile", hint: "Name and account details", icon: FiUser, Component: ProfileSection },
@@ -44,22 +44,20 @@ const SETTINGS_TABS = [
   Component: React.ComponentType<SectionProps>;
 }[];
 
-// Keep in sync with ./tabs.ts (the server page validates ?tab= against that list).
+// Keep in sync with ./tabs.ts (?tab= is validated against that list).
 const _check: readonly SettingsTab[] = SETTINGS_TABS.map((t) => t.id);
 void _check;
 
-export default function SettingsView({ initialTab }: { initialTab: SettingsTab }) {
-  const router = useRouter();
+export default function SettingsView() {
   const { user, loading } = useUser();
-  const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const tab = parseSettingsTab(useSearchParams().get("tab"));
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const active = SETTINGS_TABS.find((t) => t.id === tab) ?? SETTINGS_TABS[0];
 
   function select(id: SettingsTab) {
-    setTab(id);
-    router.replace(`/dashboard/settings?tab=${id}`, { scroll: false });
+    window.history.replaceState(null, "", `/dashboard/settings?tab=${id}`);
   }
 
   function notify(msg: string) {

@@ -6,12 +6,13 @@ import { z } from "zod";
 import { requireRealUser } from "@/lib/auth/requireUser";
 import { jsonError, readJson } from "@/lib/api/helpers";
 import { deleteFromCloudinary } from "@/lib/utils/cloudinary";
+import { expireBioPage, forgetLinks } from "@/lib/cache/keys";
 import { limitBio, tooManyRequests } from "@/lib/bio/ratelimit";
 
 const bodySchema = z.object({ confirm: z.literal("DELETE") });
 
 export async function POST(request: Request) {
-  const auth = await requireRealUser();
+  const auth = await requireRealUser({ fresh: true });
   if (!auth.ok) return auth.response;
   const { supabase, user } = auth;
 
@@ -24,12 +25,11 @@ export async function POST(request: Request) {
     return jsonError(400, 'Type "DELETE" to confirm.');
   }
 
-  // Collect QR image ids before the rows disappear.
-  const { data: qrRows } = await supabase
-    .from("links")
-    .select("qr_code_public_id")
-    .eq("owner", user.id)
-    .not("qr_code_public_id", "is", null);
+  // Collect QR image ids and cached names before the rows disappear.
+  const [{ data: linkRows }, { data: bioRows }] = await Promise.all([
+    supabase.from("links").select("short_code, qr_code_public_id").eq("owner", user.id),
+    supabase.from("bio_pages").select("username").eq("owner", user.id),
+  ]);
 
   const { error } = await supabase.rpc("delete_my_account");
   if (error) {
@@ -41,7 +41,10 @@ export async function POST(request: Request) {
     return jsonError(500, "We couldn't delete your account. Nothing was removed — please try again or contact support.");
   }
 
-  const ids = (qrRows ?? []).map((r) => r.qr_code_public_id as string).filter(Boolean);
+  await forgetLinks(user.id, (linkRows ?? []).map((r) => r.short_code as string));
+  (bioRows ?? []).forEach((r) => expireBioPage(r.username as string));
+
+  const ids = (linkRows ?? []).map((r) => r.qr_code_public_id as string).filter(Boolean);
   const cleanup = await Promise.allSettled(ids.map((id) => deleteFromCloudinary(id)));
   const failed = cleanup.filter((r) => r.status === "rejected").length;
   if (failed) console.error(`[account delete] ${failed}/${ids.length} Cloudinary deletions failed`);

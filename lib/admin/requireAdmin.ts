@@ -2,6 +2,7 @@
 // Server-side admin guard for server components, route handlers and server actions.
 // Re-checks everything on every call (env list, verified email, stored role, ban flag,
 // signed 7-day admin session) — never trusts the client or the proxy alone.
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
@@ -13,7 +14,8 @@ import { readUserAccess } from "./sync";
 
 export type AdminCheck = { decision: AdminDecision; user: User | null };
 
-export async function checkAdmin(): Promise<AdminCheck> {
+/** cache(): the layout and the page share one check per request. Nothing is kept between requests. */
+export const checkAdmin = cache(async (): Promise<AdminCheck> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -30,7 +32,7 @@ export async function checkAdmin(): Promise<AdminCheck> {
     sessionValid,
   });
   return { decision, user };
-}
+});
 
 /** For admin pages/layouts: redirects non-admins; returns the admin user. */
 export async function requireAdmin(): Promise<User> {

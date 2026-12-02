@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AreaChart,
   Area,
@@ -12,24 +12,14 @@ import {
 } from "recharts";
 import { FiTrendingUp } from "react-icons/fi";
 import { Spinner } from "@/components/ui/spinner";
-
-interface DailyPoint {
-  click_date: string;
-  count: number;
-}
+import { useDailyClicks } from "@/hooks/useDashboardData";
+import type { ClickRange } from "@/lib/dashboard/cache";
 
 export default function AnalyticsChart() {
-  const [data, setData] = useState<DailyPoint[]>([]);
-  const [range, setRange] = useState<"7d" | "30d" | "90d">("30d");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    setLoading(true);
-    fetch(`/api/analytics/overview?range=${range}`)
-      .then((r) => r.json())
-      .then((json) => setData(json.data ?? []))
-      .finally(() => setLoading(false));
-  }, [range]);
+  const [range, setRange] = useState<ClickRange>("30d");
+  const { data: points, error } = useDailyClicks(range);
+  const data = points ?? [];
+  const loading = !points && !error;
 
   const totalInRange = data.reduce((sum, d) => sum + d.count, 0);
 

@@ -9,8 +9,6 @@ import { Badge, EmptyState, ExportButton, PageHeader, Pagination, Panel, TableWr
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Events" };
-export const dynamic = "force-dynamic";
-
 const BASE = "/admin/events";
 
 export default async function AdminEventsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

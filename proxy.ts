@@ -5,6 +5,8 @@ import { adminRouteRule } from "@/lib/admin/proxyRules";
 import { evaluateAdminAccess } from "@/lib/admin/access";
 import { ADMIN_COOKIE, getAdminEmails } from "@/lib/admin/config";
 import { getAdminSecret, verifyAdminSession } from "@/lib/admin/session";
+import { getSessionUser } from "@/lib/auth/claims";
+import { needsSession } from "@/lib/auth/proxyRules";
 
 export async function proxy(request: NextRequest) {
   // If Supabase falls back to the Site URL (callback missing from its Redirect URLs list),
@@ -16,6 +18,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to);
   }
 
+  // Public pages and short links never wait on auth.
+  if (!needsSession(pathname)) return NextResponse.next({ request });
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -26,7 +31,7 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
@@ -34,21 +39,24 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           );
+          // Stops a CDN from storing a response that carries session cookies.
+          Object.entries(headers ?? {}).forEach(([key, value]) => supabaseResponse.headers.set(key, value));
         },
       },
     }
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
-  const isRealUser = !!user && !user.is_anonymous;
-
   // Admin area — layer 1 of 3 (the /admin layout and every admin API/action re-check).
-  const adminRule = adminRouteRule(request.nextUrl.pathname);
+  const adminRule = adminRouteRule(pathname);
   if (adminRule) {
     const noindex = (res: NextResponse) => {
       res.headers.set("X-Robots-Tag", "noindex, nofollow");
       return res;
     };
+    // Admin always asks the Supabase server, so a revoked session is refused at once.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (adminRule === "admin-login") return noindex(supabaseResponse);
 
     const decision = evaluateAdminAccess({
@@ -67,6 +75,10 @@ export async function proxy(request: NextRequest) {
     }
     return noindex(supabaseResponse);
   }
+
+  // Everything else checks the signed login token locally: no network call per request.
+  const user = await getSessionUser(supabase);
+  const isRealUser = !!user && !user.is_anonymous;
 
   // Bio Pages / dashboard access (defense in depth — handlers re-check with requireRealUser)
   const rule = getAccessRule(request.nextUrl.pathname, request.method);

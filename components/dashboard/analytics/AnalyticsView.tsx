@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import { getShortUrl, getShortUrlDisplay } from "@/lib/utils/getShortUrl";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
+import { useLinks } from "@/components/dashboard/links/useLinks";
+import { useClicks } from "@/hooks/useDashboardData";
+import { rangeDays, type ClickEvent } from "@/lib/dashboard/fetchers";
 import AnalyticsChartComponent from "@/components/dashboard/main/AnalyticsChart";
 import {
   FiBarChart2,
@@ -54,16 +56,7 @@ interface LinkRow {
   qr_code_url: string | null;
 }
 
-interface ClickEvent {
-  id: string;
-  link_id: string;
-  country: string | null;
-  country_code: string | null;
-  device_type: string | null;
-  browser: string | null;
-  os: string | null;
-  clicked_at: string;
-}
+const NO_EVENTS: ClickEvent[] = [];
 
 function timeAgo(dateString: string): string {
   const now = Date.now();
@@ -655,67 +648,17 @@ function SelectedLinkHeader({ link, rangeClicks }: { link: LinkRow; rangeClicks:
 /* ---------- View ---------- */
 export default function AnalyticsView({ linkId }: { linkId?: string }) {
   const [range, setRange] = useState<Range>("30d");
-  const [links, setLinks] = useState<LinkRow[]>([]);
-  const [events, setEvents] = useState<ClickEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const days = range === "7d" ? 7 : range === "90d" ? 90 : 30;
+  const days = rangeDays(range);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) { setError("Please sign in"); return; }
+  const { links: allLinks, loading: linksLoading, error: linksError } = useLinks();
+  const { data: clicks, error: clicksError } = useClicks(linkId, range);
 
-        const since = new Date();
-        since.setDate(since.getDate() - days);
-
-        let linksQuery = supabase
-          .from("links")
-          .select(
-            "id, short_code, domain, title, original_url, clicks_count, unique_clicks_count, last_clicked_at, created_at, qr_code_url"
-          )
-          .eq("owner", user.id)
-          .eq("is_deleted", false)
-          .order("clicks_count", { ascending: false });
-        if (linkId) linksQuery = linksQuery.eq("id", linkId);
-
-        const { data: linksData, error: linksErr } = await linksQuery;
-        if (linksErr) throw linksErr;
-        const linksResult = linksData || [];
-        setLinks(linksResult);
-        if (linkId && linksResult.length === 0) {
-          setError("That link couldn't be found.");
-          return;
-        }
-
-        const linkIds = linksResult.map((l) => l.id);
-        if (linkIds.length > 0) {
-          const { data: eventsData, error: eventsErr } = await supabase
-            .from("click_events")
-            .select("*")
-            .in("link_id", linkIds)
-            .gte("clicked_at", since.toISOString())
-            .order("clicked_at", { ascending: false })
-            .limit(5000);
-
-          if (eventsErr) throw eventsErr;
-          setEvents(eventsData || []);
-        } else {
-          setEvents([]);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load analytics");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [days, linkId]);
+  const links: LinkRow[] = linkId ? allLinks.filter((l) => l.id === linkId) : allLinks;
+  const events = clicks ?? NO_EVENTS;
+  const loading = linksLoading || (!clicks && !clicksError);
+  let error = linksError;
+  if (!error && !linksLoading && linkId && links.length === 0) error = "That link couldn't be found.";
+  if (!error && !clicks && clicksError) error = (clicksError as Error).message || "Failed to load analytics";
 
   const selected = linkId ? links[0] : undefined;
 

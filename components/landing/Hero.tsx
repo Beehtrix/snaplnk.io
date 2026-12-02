@@ -65,6 +65,7 @@ export default function Hero() {
       }
       const base = process.env.NEXT_PUBLIC_BASE_URL || window.location.origin;
       setShortUrl(`${base.replace(/\/$/, '')}/${json.data.short_code}`);
+      addCreatedLink(json.data);
       setUrl("");
     } catch {
       setError("Network error — please try again");
@@ -285,6 +286,7 @@ function InlineBadge({
 
 import { cn } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/client"
+import { addCreatedLink } from "@/lib/dashboard/cache"
 import { InteractiveGridPattern } from "@/components/ui/interactive-grid-pattern"
 import Image from 'next/image'
 import Link from 'next/link'

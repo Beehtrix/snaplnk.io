@@ -5,6 +5,7 @@ import { requireRealUser } from "@/lib/auth/requireUser";
 import { jsonError } from "@/lib/api/helpers";
 import { pageIdSchema } from "@/lib/bio/schemas";
 import { validateForPublish } from "@/lib/bio/publish";
+import { expireBioPage } from "@/lib/cache/keys";
 import { limitBio, tooManyRequests } from "@/lib/bio/ratelimit";
 
 type Params = { params: Promise<{ id: string }> };
@@ -51,7 +52,7 @@ export async function POST(_req: Request, { params }: Params) {
     return jsonError(500, "Failed to publish");
   }
 
-  // TODO(Phase 6 caching): purge Redis key bio:{username} + revalidateTag once the read cache exists.
+  expireBioPage(page.username);
   return Response.json({
     data: { published_at: publishedAt, username: page.username },
     warnings: check.warnings,

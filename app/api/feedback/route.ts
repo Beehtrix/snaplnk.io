@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/claims";
 import { feedbackSchema } from "@/lib/validators/links.schems";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (authError || !user) {
+  if (!user) {
     return NextResponse.json(
       { error: "You need to be signed in to send feedback." },
       { status: 401 }
@@ -66,12 +64,9 @@ export async function POST(request: NextRequest) {
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (authError || !user) {
+  if (!user) {
     return NextResponse.json(
       { message: "You need to be signed in to view feedback." },
       { status: 401 }

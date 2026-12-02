@@ -5,6 +5,7 @@
 import { requireRealUser } from "@/lib/auth/requireUser";
 import { formatZodError, jsonError, readJson } from "@/lib/api/helpers";
 import { OWNER_PAGE_COLUMNS, pageIdSchema, updatePageSchema } from "@/lib/bio/schemas";
+import { expireBioPage } from "@/lib/cache/keys";
 import { getPlanLimits } from "@/lib/bio/plans";
 import { limitBio, tooManyRequests } from "@/lib/bio/ratelimit";
 
@@ -95,13 +96,14 @@ export async function DELETE(_req: Request, { params }: Params) {
     .delete()
     .eq("id", id.data)
     .eq("owner", auth.user.id)
-    .select("id")
+    .select("id, username")
     .maybeSingle();
   if (error) {
     console.error("[DELETE bio page]", error);
     return jsonError(500, "Failed to delete page");
   }
   if (!data) return jsonError(404, "Page not found");
+  expireBioPage(data.username);
   // TODO(Phase 3): remove the owner's bio-assets storage files once image uploads exist.
   return Response.json({ data: { id: data.id } });
 }

@@ -14,8 +14,6 @@ import LocalTime from "@/components/admin/LocalTime";
 import LinkStatusBadge from "@/components/admin/LinkStatusBadge";
 
 export const metadata: Metadata = { title: "Link" };
-export const dynamic = "force-dynamic";
-
 const rangeSchema = z.object({ range: z.enum(["7d", "30d", "90d"]).catch("30d") });
 
 type LinkRecord = {

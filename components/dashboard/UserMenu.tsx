@@ -3,7 +3,6 @@
 import { flush, track } from "@/lib/analytics/client";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useUser } from "@/hooks/useUser";
 import { createClient } from "@/lib/supabase/client";
 import { displayNameOf, initialsOf } from "@/lib/prefs";
@@ -21,7 +20,6 @@ import ThemeSwitcher from "@/components/theme/ThemeSwitcher";
 
 export default function UserMenu() {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const { user } = useUser();
   const name = user ? displayNameOf(user) : "";
   const avatarUrl =
@@ -34,8 +32,8 @@ export default function UserMenu() {
     flush();
     setOpen(false);
     await createClient().auth.signOut();
-    router.replace("/signup");
-    router.refresh();
+    // Full page load: no private data stays in memory.
+    window.location.replace("/signup");
   }
   const menuRef = useRef<HTMLDivElement>(null);
 

@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import PageLoading from "@/components/dashboard/PageLoading";
+import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { OWNER_PAGE_COLUMNS, pageIdSchema, type OwnerPageRow } from "@/lib/bio/schemas";
 import { parseDocumentLenient } from "@/lib/bio/blocks";
@@ -6,16 +9,25 @@ import { DEFAULT_THEME, themeSchema } from "@/lib/bio/theme";
 import { hasUnpublishedChanges } from "@/lib/bio/snapshot";
 import BioEditor from "@/components/dashboard/bio/editor/BioEditor";
 
-export default async function EditBioPage({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }> };
+
+// The draft is never cached on the server: the editor must open on the latest version.
+export default function EditBioPage(props: Props) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Editor {...props} />
+    </Suspense>
+  );
+}
+
+async function Editor({ params }: Props) {
   const { id } = await params;
   if (!pageIdSchema.safeParse(id).success) notFound();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) notFound();
 
+  const supabase = await createClient();
   const { data } = await supabase
     .from("bio_pages")
     .select(OWNER_PAGE_COLUMNS)
@@ -29,6 +41,7 @@ export default async function EditBioPage({ params }: { params: Promise<{ id: st
 
   return (
     <BioEditor
+      key={page.id}
       page={{
         id: page.id,
         username: page.username,

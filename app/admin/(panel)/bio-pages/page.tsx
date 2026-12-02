@@ -8,8 +8,6 @@ import { Badge, EmptyState, PageHeader, Pagination, Panel, TableWrap, Th, inputC
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Bio pages" };
-export const dynamic = "force-dynamic";
-
 const BASE = "/admin/bio-pages";
 
 export default async function AdminBioPagesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

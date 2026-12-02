@@ -2,6 +2,7 @@
 
 import { track } from "@/lib/analytics/client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -127,11 +128,9 @@ const isExpired = (l: LinkItem) => {
 export default function LinkCollection({
   variant,
   scope = "all",
-  initialTag = null,
 }: {
   variant: CardVariant;
   scope?: CollectionScope;
-  initialTag?: string | null;
 }) {
   const scoped = scope !== "all";
   const copy: Copy = scoped ? SCOPE_COPY[scope] : VARIANT_COPY[variant];
@@ -143,7 +142,14 @@ export default function LinkCollection({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("newest");
-  const [tagFilter, setTagFilter] = useState<string | null>(initialTag);
+  // The tag filter lives in the URL (?tag=), so it can be linked to and shared.
+  const tagFilter = useSearchParams().get("tag")?.trim().slice(0, 40) || null;
+  function setTagFilter(tag: string | null) {
+    const url = new URL(window.location.href);
+    if (tag) url.searchParams.set("tag", tag);
+    else url.searchParams.delete("tag");
+    window.history.replaceState(null, "", url);
+  }
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const [editing, setEditing] = useState<LinkItem | null>(null);

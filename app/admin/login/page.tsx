@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { checkAdmin } from "@/lib/admin/requireAdmin";
@@ -12,11 +13,17 @@ const MESSAGES: Record<string, string> = {
   config: "Admin access isn't configured on this deployment (ADMIN_SESSION_SECRET / service-role key missing).",
 };
 
-export default async function AdminLoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+type Props = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
+
+export default function AdminLoginPage(props: Props) {
+  return (
+    <Suspense fallback={null}>
+      <Login {...props} />
+    </Suspense>
+  );
+}
+
+async function Login({ searchParams }: Props) {
   const { decision } = await checkAdmin();
   if (decision === "ok") redirect("/admin");
 

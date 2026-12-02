@@ -25,6 +25,26 @@ const adminCsp = [
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['10.62.159.32'],
 
+  // Pages are prebuilt as static shells; only data marked `use cache` is cached.
+  cacheComponents: true,
+  cacheLife: {
+    // Public bio pages. Publishing clears the page at once; the time limit covers
+    // everything else (for example a page suspended directly in the database).
+    bioPage: { stale: 60, revalidate: 60, expire: 600 },
+    // Admin charts: aggregates over the whole database.
+    adminStats: { stale: 30, revalidate: 60, expire: 300 },
+  },
+
+  async redirects() {
+    return [
+      {
+        source: "/dashboard/bio-pages/:id([0-9a-fA-F]{8}-[0-9a-fA-F-]{27})",
+        destination: "/dashboard/bio-pages/:id/edit",
+        permanent: false,
+      },
+    ];
+  },
+
   async headers() {
     return [
       { source: "/:path*", headers: baseSecurityHeaders },

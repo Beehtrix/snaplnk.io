@@ -13,8 +13,6 @@ import UserActions from "@/components/admin/UserActions";
 import LinkStatusBadge from "@/components/admin/LinkStatusBadge";
 
 export const metadata: Metadata = { title: "User" };
-export const dynamic = "force-dynamic";
-
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2 text-sm [&+&]:border-t [&+&]:border-neutral-100">

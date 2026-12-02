@@ -11,8 +11,6 @@ import { EmptyState, ExportButton, PageHeader, Pagination, Panel, SortHeader, Ta
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Links" };
-export const dynamic = "force-dynamic";
-
 const BASE = "/admin/links";
 
 export default async function AdminLinksPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

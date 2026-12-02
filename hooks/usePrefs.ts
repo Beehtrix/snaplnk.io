@@ -1,37 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { DEFAULT_PREFS, readUserPrefs, type UserPrefs } from "@/lib/prefs";
+import { readUserPrefs, type UserPrefs } from "@/lib/prefs";
+import { setCurrentUser, useUser } from "@/hooks/useUser";
 
 /** Account preferences (user_metadata.prefs) with a save helper. */
 export function usePrefs() {
-  const [prefs, setPrefs] = useState<UserPrefs>(DEFAULT_PREFS);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    createClient()
-      .auth.getUser()
-      .then(({ data }) => {
-        if (cancelled) return;
-        setPrefs(readUserPrefs(data.user?.user_metadata));
-        setLoaded(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { user, loading } = useUser();
+  const metadata = user?.user_metadata;
+  const prefs = useMemo(() => readUserPrefs(metadata), [metadata]);
 
   const save = useCallback(async (patch: Partial<UserPrefs>) => {
     const supabase = createClient();
+    // Fresh read first, so a change made on another device is not overwritten.
     const { data } = await supabase.auth.getUser();
     const next = { ...readUserPrefs(data.user?.user_metadata), ...patch };
-    const { error } = await supabase.auth.updateUser({ data: { prefs: next } });
+    const { data: saved, error } = await supabase.auth.updateUser({ data: { prefs: next } });
     if (error) throw error;
-    setPrefs(next);
+    if (saved.user) setCurrentUser(saved.user);
     return next;
   }, []);
 
-  return { prefs, loaded, save };
+  return { prefs, loaded: !loading, save };
 }

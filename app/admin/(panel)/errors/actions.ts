@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdminAction } from "@/lib/admin/requireAdmin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ADMIN_STATS_TAG } from "@/lib/cache/keys";
 import { writeAudit } from "@/lib/admin/audit";
 
 const schema = z.object({ fingerprint: z.string().regex(/^[a-f0-9]{8,64}$/), resolved: z.boolean() });
@@ -20,6 +21,6 @@ export async function setErrorResolved(input: { fingerprint: string; resolved: b
   if (error) return { ok: false };
   await writeAudit({ adminId: admin.id, action: "error.resolve", target: parsed.data.fingerprint, metadata: { resolved: parsed.data.resolved } });
   revalidatePath("/admin/errors");
-  revalidateTag("admin-stats", "max");
+  revalidateTag(ADMIN_STATS_TAG, "max");
   return { ok: true };
 }

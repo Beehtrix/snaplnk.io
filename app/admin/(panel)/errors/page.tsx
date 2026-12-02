@@ -9,8 +9,6 @@ import LocalTime from "@/components/admin/LocalTime";
 import ResolveButton from "@/components/admin/ResolveButton";
 
 export const metadata: Metadata = { title: "Errors" };
-export const dynamic = "force-dynamic";
-
 const BASE = "/admin/errors";
 
 export default async function AdminErrorsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

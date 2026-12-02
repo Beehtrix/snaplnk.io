@@ -265,23 +265,24 @@ function DeviceBreakdown({ events }: { events: ClickEvent[] }) {
         <p className="text-xs text-neutral-400 mt-0.5">Clicks by device type</p>
       </div>
 
-      <div className="h-52">
+      <div className="h-52 text-neutral-900">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
             layout="vertical"
-            margin={{ top: 4, right: 48, bottom: 0, left: 0 }}
+            margin={{ top: 4, right: 24, bottom: 0, left: 4 }}
           >
-            <CartesianGrid horizontal={false} stroke="#f0f0f0" />
+            <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
             <XAxis type="number" hide />
             <YAxis
               dataKey="name"
               type="category"
+              width={96}
               tick={({ x, y, payload }) => {
-                const nx = typeof x === "number" ? x - 2 : Number(x) - 2;
+                const nx = typeof x === "number" ? x : Number(x);
                 return (
                   <g transform={`translate(${nx},${y})`}>
-                    <foreignObject x={-80} y={-10} width={80} height={20} style={{ overflow: "visible" }}>
+                    <foreignObject x={-92} y={-10} width={88} height={20} style={{ overflow: "visible" }}>
                       <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-700 h-full">
                         {deviceIcons[payload.value] || <FiActivity size={15} />}
                         <span>{payload.value}</span>
@@ -292,19 +293,23 @@ function DeviceBreakdown({ events }: { events: ClickEvent[] }) {
               }}
               axisLine={false}
               tickLine={false}
-              width={0}
             />
             <Tooltip
+              cursor={{ fill: "var(--chart-grid)" }}
               contentStyle={{
                 borderRadius: 8,
-                border: "1px solid #e5e5e5",
+                backgroundColor: "var(--popover)",
+                border: "1px solid var(--border)",
+                color: "var(--popover-foreground)",
                 fontSize: 12,
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
               }}
+              labelStyle={{ color: "var(--popover-foreground)", fontWeight: 600 }}
+              itemStyle={{ color: "var(--popover-foreground)" }}
             />
             <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={28} minPointSize={4}>
               {chartData.map((_, idx) => (
-                <Cell key={idx} fill="currentColor" fillOpacity={BAR_OPACITY[idx % BAR_OPACITY.length]} />
+                <Cell key={idx} fill="var(--brand)" fillOpacity={BAR_OPACITY[idx % BAR_OPACITY.length]} />
               ))}
             </Bar>
           </BarChart>

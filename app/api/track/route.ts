@@ -4,6 +4,7 @@
 // rate-limited clients and (by default) admin traffic. Never stores raw IPs.
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/claims";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/admin/ratelimit";
 import { isAdminEmail } from "@/lib/admin/config";
@@ -48,9 +49,7 @@ export async function POST(request: Request) {
     if (!(await rateLimit("track", ctx.ipHash ?? parsed.data.anonymousId))) return noContent();
 
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser(supabase);
     const isAdmin = !!user && user.app_metadata?.role === "ADMIN" && isAdminEmail(user.email);
     if (isAdmin && (await excludeAdminTraffic())) return noContent();
 

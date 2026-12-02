@@ -2,6 +2,8 @@
 import { NextRequest, after } from "next/server";
 import { trackServerEvent } from "@/lib/analytics/server";
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/claims";
+import { forgetLinks } from "@/lib/cache/keys";
 import { generateShortCode } from "@/lib/utils/generateShortCode";
 import { generateQrCodeBuffer } from "@/lib/utils/generateQrCode";
 import { uploadBufferToCloudinary } from "@/lib/utils/cloudinary";
@@ -39,12 +41,9 @@ function clampInt(value: string | null, fallback: number, min: number, max: numb
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (authError || !user) {
+  if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -87,12 +86,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (authError || !user) {
+  if (!user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -269,6 +265,7 @@ export async function POST(request: NextRequest) {
   }
 
   const shortUrl = `${baseUrl}/${link.short_code}`;
+  const createdCode = String(link.short_code);
 
   // 6) QR code AFTER the insert: no orphaned Cloudinary uploads if insert fails,
   //    and a QR failure never blocks link creation.
@@ -297,6 +294,8 @@ export async function POST(request: NextRequest) {
   } catch (qrError) {
     console.error("[POST /api/links] QR generation/upload failed:", qrError);
   }
+
+  await forgetLinks(user.id, [createdCode]);
 
   after(() =>
     trackServerEvent(request, "link_create", {

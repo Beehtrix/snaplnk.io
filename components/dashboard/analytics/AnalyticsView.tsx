@@ -1,9 +1,11 @@
 "use client";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import { getShortUrl, getShortUrlDisplay } from "@/lib/utils/getShortUrl";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
+import { useLinks } from "@/components/dashboard/links/useLinks";
+import { useClicks } from "@/hooks/useDashboardData";
+import { rangeDays, type ClickEvent } from "@/lib/dashboard/fetchers";
 import AnalyticsChartComponent from "@/components/dashboard/main/AnalyticsChart";
 import {
   FiBarChart2,
@@ -15,6 +17,7 @@ import {
   FiEye,
   FiUsers,
   FiTablet,
+  FiGlobe,
 } from "react-icons/fi";
 import {
   AreaChart,
@@ -53,16 +56,7 @@ interface LinkRow {
   qr_code_url: string | null;
 }
 
-interface ClickEvent {
-  id: string;
-  link_id: string;
-  country: string | null;
-  country_code: string | null;
-  device_type: string | null;
-  browser: string | null;
-  os: string | null;
-  clicked_at: string;
-}
+const NO_EVENTS: ClickEvent[] = [];
 
 function timeAgo(dateString: string): string {
   const now = Date.now();
@@ -81,18 +75,35 @@ function timeAgo(dateString: string): string {
   });
 }
 
-function countryFlag(code: string | null): string {
-  if (!code || code.length !== 2) return "";
-  try {
-    return String.fromCodePoint(
-      ...code
-        .toUpperCase()
-        .split("")
-        .map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
-    );
-  } catch {
-    return "";
+const regionDisplayNames =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
+
+function formatCountryName(country: string | null, code: string | null): { name: string; code: string | null } {
+  const normalizedCode = code && /^[A-Za-z]{2}$/.test(code.trim()) ? code.trim().toUpperCase() : null;
+  if (normalizedCode && regionDisplayNames) {
+    try {
+      const resolved = regionDisplayNames.of(normalizedCode);
+      if (resolved) return { name: resolved, code: normalizedCode };
+    } catch {
+      // fall through to stored country string
+    }
   }
+  const trimmed = country?.trim() || "";
+  if (!trimmed || trimmed.toLowerCase() === "unknown") {
+    return { name: "Unknown", code: null };
+  }
+  if (/^[A-Za-z]{2}$/.test(trimmed) && regionDisplayNames) {
+    const iso = trimmed.toUpperCase();
+    try {
+      const resolved = regionDisplayNames.of(iso);
+      if (resolved) return { name: resolved, code: iso };
+    } catch {
+      // fall through
+    }
+  }
+  return { name: trimmed, code: normalizedCode };
 }
 
 /* ---------- Top Links Table ---------- */
@@ -247,23 +258,24 @@ function DeviceBreakdown({ events }: { events: ClickEvent[] }) {
         <p className="text-xs text-neutral-400 mt-0.5">Clicks by device type</p>
       </div>
 
-      <div className="h-52">
+      <div className="h-52 text-neutral-900">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={chartData}
             layout="vertical"
-            margin={{ top: 4, right: 48, bottom: 0, left: 0 }}
+            margin={{ top: 4, right: 24, bottom: 0, left: 4 }}
           >
-            <CartesianGrid horizontal={false} stroke="#f0f0f0" />
+            <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
             <XAxis type="number" hide />
             <YAxis
               dataKey="name"
               type="category"
+              width={96}
               tick={({ x, y, payload }) => {
-                const nx = typeof x === "number" ? x - 2 : Number(x) - 2;
+                const nx = typeof x === "number" ? x : Number(x);
                 return (
                   <g transform={`translate(${nx},${y})`}>
-                    <foreignObject x={-80} y={-10} width={80} height={20} style={{ overflow: "visible" }}>
+                    <foreignObject x={-92} y={-10} width={88} height={20} style={{ overflow: "visible" }}>
                       <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-700 h-full">
                         {deviceIcons[payload.value] || <FiActivity size={15} />}
                         <span>{payload.value}</span>
@@ -274,19 +286,23 @@ function DeviceBreakdown({ events }: { events: ClickEvent[] }) {
               }}
               axisLine={false}
               tickLine={false}
-              width={0}
             />
             <Tooltip
+              cursor={{ fill: "var(--chart-grid)" }}
               contentStyle={{
                 borderRadius: 8,
-                border: "1px solid #e5e5e5",
+                backgroundColor: "var(--popover)",
+                border: "1px solid var(--border)",
+                color: "var(--popover-foreground)",
                 fontSize: 12,
-                boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
               }}
+              labelStyle={{ color: "var(--popover-foreground)", fontWeight: 600 }}
+              itemStyle={{ color: "var(--popover-foreground)" }}
             />
             <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={28} minPointSize={4}>
               {chartData.map((_, idx) => (
-                <Cell key={idx} fill="currentColor" fillOpacity={BAR_OPACITY[idx % BAR_OPACITY.length]} />
+                <Cell key={idx} fill="var(--brand)" fillOpacity={BAR_OPACITY[idx % BAR_OPACITY.length]} />
               ))}
             </Bar>
           </BarChart>
@@ -311,8 +327,9 @@ function CountryBreakdown({ events }: { events: ClickEvent[] }) {
   const data = useMemo(() => {
     const counts: Record<string, { value: number; code: string | null }> = {};
     events.forEach((e) => {
-      const name = e.country || "Unknown";
-      if (!counts[name]) counts[name] = { value: 0, code: e.country_code };
+      const { name, code } = formatCountryName(e.country, e.country_code);
+      if (!counts[name]) counts[name] = { value: 0, code };
+      else if (!counts[name].code && code) counts[name].code = code;
       counts[name].value++;
     });
     return Object.entries(counts)
@@ -347,9 +364,18 @@ function CountryBreakdown({ events }: { events: ClickEvent[] }) {
               key={d.name}
               className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 flex flex-col items-center text-center hover:border-neutral-200 hover:bg-white transition-all"
             >
-              <span className="text-2xl leading-none mb-2">
-                {countryFlag(d.code) || "🌍"}
-              </span>
+              <div className="h-7 flex items-center justify-center mb-2">
+                {d.code ? (
+                  <span
+                    className="inline-flex items-center justify-center rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold tracking-wider text-neutral-700"
+                    aria-label={d.name}
+                  >
+                    {d.code}
+                  </span>
+                ) : (
+                  <FiGlobe size={20} className="text-neutral-400" aria-label="Unknown country" />
+                )}
+              </div>
               <p className="text-xs font-medium text-neutral-700 truncate max-w-full">
                 {d.name}
               </p>
@@ -622,67 +648,17 @@ function SelectedLinkHeader({ link, rangeClicks }: { link: LinkRow; rangeClicks:
 /* ---------- View ---------- */
 export default function AnalyticsView({ linkId }: { linkId?: string }) {
   const [range, setRange] = useState<Range>("30d");
-  const [links, setLinks] = useState<LinkRow[]>([]);
-  const [events, setEvents] = useState<ClickEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const days = range === "7d" ? 7 : range === "90d" ? 90 : 30;
+  const days = rangeDays(range);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) { setError("Please sign in"); return; }
+  const { links: allLinks, loading: linksLoading, error: linksError } = useLinks();
+  const { data: clicks, error: clicksError } = useClicks(linkId, range);
 
-        const since = new Date();
-        since.setDate(since.getDate() - days);
-
-        let linksQuery = supabase
-          .from("links")
-          .select(
-            "id, short_code, domain, title, original_url, clicks_count, unique_clicks_count, last_clicked_at, created_at, qr_code_url"
-          )
-          .eq("owner", user.id)
-          .eq("is_deleted", false)
-          .order("clicks_count", { ascending: false });
-        if (linkId) linksQuery = linksQuery.eq("id", linkId);
-
-        const { data: linksData, error: linksErr } = await linksQuery;
-        if (linksErr) throw linksErr;
-        const linksResult = linksData || [];
-        setLinks(linksResult);
-        if (linkId && linksResult.length === 0) {
-          setError("That link couldn't be found.");
-          return;
-        }
-
-        const linkIds = linksResult.map((l) => l.id);
-        if (linkIds.length > 0) {
-          const { data: eventsData, error: eventsErr } = await supabase
-            .from("click_events")
-            .select("*")
-            .in("link_id", linkIds)
-            .gte("clicked_at", since.toISOString())
-            .order("clicked_at", { ascending: false })
-            .limit(5000);
-
-          if (eventsErr) throw eventsErr;
-          setEvents(eventsData || []);
-        } else {
-          setEvents([]);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load analytics");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [days, linkId]);
+  const links: LinkRow[] = linkId ? allLinks.filter((l) => l.id === linkId) : allLinks;
+  const events = clicks ?? NO_EVENTS;
+  const loading = linksLoading || (!clicks && !clicksError);
+  let error = linksError;
+  if (!error && !linksLoading && linkId && links.length === 0) error = "That link couldn't be found.";
+  if (!error && !clicks && clicksError) error = (clicksError as Error).message || "Failed to load analytics";
 
   const selected = linkId ? links[0] : undefined;
 

@@ -16,14 +16,40 @@ export async function GET(request: NextRequest, { params }: Params) {
   }
 
   const supabase = await createClient();
+// app/[shortCode]/route.ts
+// Short-link redirect: the busiest endpoint. The link is read from the shared cache
+// (see lib/cache), and the click is recorded after the redirect has been sent.
+import { after, NextRequest, NextResponse } from "next/server";
+import { LINK_TTL_SEC, linkKey } from "@/lib/cache/keys";
+import { remember } from "@/lib/cache/remote";
+import { createPublicClient } from "@/lib/supabase/public";
+import { isPrefetch } from "@/lib/utils/isPrefetch";
+import { parseClickInfo, type ClickInfo } from "@/lib/utils/parseClickInfo";
 
-  const { data: link } = await supabase
+type Params = { params: Promise<{ shortCode: string }> };
+
+type RedirectLink = {
+  id: string;
+  original_url: string;
+  expires_at: string | null;
+  max_clicks: number | null;
+  clicks_count: number;
+};
+
+// Wider than what we generate; keeps scanners ("wp-login.php", ".env") off the database.
+const CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+async function loadLink(shortCode: string): Promise<RedirectLink | null> {
+  const { data, error } = await createPublicClient()
     .from("links")
-    .select("*")
+    .select("id, original_url, expires_at, max_clicks, clicks_count")
     .eq("short_code", shortCode)
     .eq("is_active", true)
     .eq("is_deleted", false)
     .maybeSingle();
+  if (error) throw new Error(`link lookup failed: ${error.message}`);
+  return data as RedirectLink | null;
+}
 
   if (!link) {
     return linkStatusResponse("not_found");
@@ -35,31 +61,45 @@ export async function GET(request: NextRequest, { params }: Params) {
 
   if (link.max_clicks && link.clicks_count >= link.max_clicks) {
     return linkStatusResponse("expired");
+/** Click-limited links need a live count, and "not found" must not hide a new link. */
+const isCacheable = (link: RedirectLink | null) => link !== null && !link.max_clicks;
+
+export async function GET(request: NextRequest, { params }: Params) {
+  const { shortCode } = await params;
+  const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
+
+  if (!CODE_PATTERN.test(shortCode)) return to("/not-found");
+
+  let link: RedirectLink | null;
+  try {
+    link = await remember(linkKey(shortCode), LINK_TTL_SEC, () => loadLink(shortCode), isCacheable);
+  } catch (err) {
+    console.error("[short link]", err);
+    return new NextResponse("Temporarily unavailable. Please try again.", { status: 503, headers: { "Retry-After": "5" } });
   }
 
-  const response = NextResponse.redirect(link.original_url, 302);
+  if (!link) return to("/not-found");
+  if (link.expires_at && new Date(link.expires_at) < new Date()) return to("/expired");
+  if (link.max_clicks && link.clicks_count >= link.max_clicks) return to("/expired");
 
-  logClick(supabase, link.id, request).catch((err) =>
-    console.error("Click logging failed:", err)
-  );
+  // A browser warming up a link is not a visit.
+  if (!isPrefetch(request)) {
+    const { id } = link;
+    const click = parseClickInfo(request);
+    after(() => logClick(id, click).catch((err) => console.error("Click logging failed:", err)));
+  }
 
-  return response;
+  return NextResponse.redirect(link.original_url, { status: 302, headers: { "Cache-Control": "private, no-store" } });
 }
 
-async function logClick(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  linkId: string,
-  request: NextRequest
-) {
-  const clickInfo = parseClickInfo(request);
-
-  await supabase.from("click_events").insert({
-    link_id: linkId,
-    ...clickInfo,
-  });
+async function logClick(linkId: string, click: ClickInfo) {
+  const supabase = createPublicClient();
+  const { error } = await supabase.from("click_events").insert({ link_id: linkId, ...click });
+  if (error) console.error("[short link] click insert", error.message);
 
   // only count real, non-bot visits toward the click counter
-  if (!clickInfo.is_bot) {
-    await supabase.rpc("increment_clicks", { p_link_id: linkId });
+  if (!click.is_bot) {
+    const { error: rpcError } = await supabase.rpc("increment_clicks", { p_link_id: linkId });
+    if (rpcError) console.error("[short link] increment", rpcError.message);
   }
 }

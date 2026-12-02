@@ -2,7 +2,6 @@
 
 import Logo from "@/components/Logo";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,12 +21,13 @@ import { TbQrcode } from "react-icons/tb";
 import { downloadQr, shareUrl } from "@/components/dashboard/links/utils";
 import type { LinkItem } from "@/components/dashboard/links/types";
 import { usePrefs } from "@/hooks/usePrefs";
+import { useResetOnHide } from "@/hooks/useResetOnHide";
+import { addCreatedLink } from "@/lib/dashboard/cache";
 import { expiryFromPrefs } from "@/lib/prefs";
 
 type Mode = "link" | "qr";
 
 export default function QuickCreate() {
-  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<Mode>("link");
   const [url, setUrl] = useState("");
@@ -36,6 +36,10 @@ export default function QuickCreate() {
   const [created, setCreated] = useState<LinkItem | null>(null);
   const [copied, setCopied] = useState(false);
   const { prefs } = usePrefs();
+  useResetOnHide(() => {
+    setCreated(null);
+    setError(null);
+  });
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -56,6 +60,7 @@ export default function QuickCreate() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return setError(json.error ?? "Something went wrong");
       setCreated(json.data as LinkItem);
+      addCreatedLink(json.data as LinkItem); // shows up in Recent links and My Links
       setUrl("");
       if (prefs.autoCopy && json.data?.short_code) {
         navigator.clipboard
@@ -66,7 +71,6 @@ export default function QuickCreate() {
           })
           .catch(() => undefined);
       }
-      router.refresh(); // update Recent links
     } catch {
       setError("Network error — please try again");
     } finally {

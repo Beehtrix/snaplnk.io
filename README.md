@@ -160,15 +160,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🧭 How it works
-
 **Creating a link:** `POST /api/links` validates the destination URL, checks the custom alias against reserved words, generates a short code, renders the QR code, uploads it to Cloudinary and stores the link.
-
-**Opening a link:** `GET /:shortCode` looks up an active, non-deleted link, checks its expiry date and click limit, records the click (device, browser, OS, country, referrer, bot flag, hashed visitor id) and redirects with a `302`.
-
-**Bio pages:** pages are edited as a list of blocks, saved as drafts and published as a snapshot that `/bio/[username]` renders.
-
----
 
 ## 📁 Project structure
 
@@ -195,6 +187,28 @@ supabase/
   tests/              RLS and query tests
 proxy.ts              session refresh and route protection
 ```
+
+---
+
+## ⚡ Caching
+
+| What | Where | Kept for | Cleared by |
+| --- | --- | --- | --- |
+| Page frames | Next.js static shells (`cacheComponents`) | until the next deploy | deploy |
+| Links, stats, clicks, bio page list | Browser memory (SWR, `lib/dashboard`) | while the tab is open, refreshed in the background | edits in the dashboard, sign out |
+| Short-link lookups, stats and daily clicks | Upstash Redis (`lib/cache`) | 60 seconds | `forgetLinks()` |
+| Public bio pages | Next.js `use cache` (tag `bio:<username>`) | refreshed after 60 seconds, dropped after 10 minutes | `expireBioPage()` |
+| Admin charts | Next.js `use cache: remote` (tag `admin-stats`) | refreshed after 60 seconds, dropped after 5 minutes | admin delete actions |
+
+Rules when adding code:
+
+- A route that creates, changes or deletes links must call `forgetLinks(userId, shortCodes)`.
+- A route that publishes, unpublishes or deletes a bio page must call `expireBioPage(username)`.
+- Change links through the API, not straight from the browser, or the redirect cache won't know.
+- Private data never goes into a shared server cache without the user id in its key.
+- Dashboard pages read data with the hooks in `hooks/useDashboardData.ts` and `useLinks`.
+- Check the login with `getCurrentUser()` / `requireRealUser()` (reads the token, no network). Use `requireRealUser({ fresh: true })` for actions that can't be undone.
+- If Redis is missing or slow, everything still works from the database.
 
 ---
 

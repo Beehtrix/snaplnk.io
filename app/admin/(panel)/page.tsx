@@ -26,8 +26,6 @@ import { DailyChart } from "@/components/admin/charts";
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Overview" };
-export const dynamic = "force-dynamic";
-
 export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await requireAdmin();
   const { range } = parseParams(rangeParams, await searchParams);

@@ -1,7 +1,10 @@
 "use client";
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
+import { useLinks } from "@/components/dashboard/links/useLinks";
+import { useResetOnHide } from "@/hooks/useResetOnHide";
+import { useUser } from "@/hooks/useUser";
 import {
   FiUser,
   FiMail,
@@ -28,15 +31,21 @@ import {
 } from "react-icons/fi";
 
 export default function ProfilePage() {
-  const [user, setUser] = useState<{
-    id: string;
-    email: string;
-    created_at: string;
-    name: string;
-  } | null>(null);
-  const [stats, setStats] = useState({ totalLinks: 0, totalClicks: 0, totalQr: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { user: authUser, loading: userLoading } = useUser();
+  const { links, loading: linksLoading } = useLinks();
+  const user = authUser && {
+    id: authUser.id,
+    email: authUser.email ?? "",
+    created_at: authUser.created_at ?? "",
+    name: (authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User") as string,
+  };
+  const stats = {
+    totalLinks: links.length,
+    totalClicks: links.reduce((s, l) => s + (l.clicks_count || 0), 0),
+    totalQr: links.filter((l) => l.qr_code_url).length,
+  };
+  const loading = userLoading || linksLoading;
+  const error = !userLoading && !user ? "Please sign in" : null;
 
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState("");
@@ -52,42 +61,13 @@ export default function ProfilePage() {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const supabase = createClient();
-        const { data: { user: authUser }, error: authErr } = await supabase.auth.getUser();
-        if (authErr || !authUser) { setError("Please sign in"); return; }
-
-        const name = authUser.user_metadata?.name || authUser.email?.split("@")[0] || "User";
-        setUser({
-          id: authUser.id,
-          email: authUser.email ?? "",
-          created_at: authUser.created_at ?? "",
-          name,
-        });
-        setNameValue(name);
-
-        const { data: links } = await supabase
-          .from("links")
-          .select("clicks_count, qr_code_url")
-          .eq("owner", authUser.id)
-          .eq("is_deleted", false);
-
-        setStats({
-          totalLinks: links?.length ?? 0,
-          totalClicks: links?.reduce((s, l) => s + (l.clicks_count || 0), 0) ?? 0,
-          totalQr: links?.filter((l) => l.qr_code_url).length ?? 0,
-        });
-      } catch (err: any) {
-        setError(err.message || "Failed to load profile");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  // Never keep passwords in a page the user has left.
+  useResetOnHide(() => {
+    setCurrentPwd("");
+    setNewPwd("");
+    setShowPwdForm(false);
+    setEditingName(false);
+  });
 
   const handleSaveName = async () => {
     try {
@@ -95,7 +75,6 @@ export default function ProfilePage() {
       const supabase = createClient();
       const { error: err } = await supabase.auth.updateUser({ data: { name: nameValue } });
       if (err) throw err;
-      setUser((prev) => (prev ? { ...prev, name: nameValue } : prev));
       setNameSaved(true);
       setTimeout(() => setNameSaved(false), 2000);
       setEditingName(false);
@@ -185,7 +164,7 @@ export default function ProfilePage() {
                 ) : (
                   <div className="flex items-center gap-2">
                     <h1 className="text-xl font-bold text-white">{user?.name}</h1>
-                    <button onClick={() => setEditingName(true)} className="p-1 rounded-md text-white/50 hover:text-white hover:bg-white/10 transition" title="Edit name"><FiEdit2 size={13} /></button>
+                    <button onClick={() => { setNameValue(user?.name ?? ""); setEditingName(true); }} className="p-1 rounded-md text-white/50 hover:text-white hover:bg-white/10 transition" title="Edit name"><FiEdit2 size={13} /></button>
                     {nameSaved && <span className="flex items-center gap-1 text-xs font-medium text-green-300"><FiCheckCircle size={12} /> Saved</span>}
                   </div>
                 )}

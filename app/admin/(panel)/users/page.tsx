@@ -8,8 +8,6 @@ import { Avatar, Badge, EmptyState, ExportButton, PageHeader, Pagination, Panel,
 import LocalTime from "@/components/admin/LocalTime";
 
 export const metadata: Metadata = { title: "Users" };
-export const dynamic = "force-dynamic";
-
 const BASE = "/admin/users";
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

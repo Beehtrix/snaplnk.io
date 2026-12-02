@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import {
   FiAlertCircle,
@@ -22,20 +22,10 @@ import { DEFAULT_THEME, parseThemeOrDefault } from "@/lib/bio/theme";
 import { parseDocumentLenient } from "@/lib/bio/blocks";
 import { getBaseUrl } from "@/lib/utils/getShortUrl";
 import { formatDate } from "@/components/dashboard/links/utils";
+import { useBioPages, type BioPageRow as PageRow } from "@/hooks/useDashboardData";
 import BioPreviewFrame from "./BioPreviewFrame";
 
-type PageRow = {
-  id: string;
-  username: string;
-  display_name: string;
-  bio: string;
-  theme: unknown;
-  draft: unknown;
-  is_published: boolean;
-  published_at: string | null;
-  updated_at: string;
-  has_unpublished_changes: boolean;
-};
+const NO_PAGES: PageRow[] = [];
 
 const BLANK: BioTemplate = {
   id: "blank",
@@ -48,30 +38,12 @@ const BLANK: BioTemplate = {
 };
 
 export default function BioPagesView() {
-  const [pages, setPages] = useState<PageRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error: loadError, mutate } = useBioPages();
+  const pages = data ?? NO_PAGES;
+  const loading = !data && !loadError;
+  const error = data ? null : ((loadError as Error | undefined)?.message ?? null);
   const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<PageRow | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/bio/pages")
-      .then(async (r) => {
-        const json = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(json.error ?? "Failed to load bio pages");
-        return json;
-      })
-      .then((json) => {
-        if (cancelled) return;
-        setPages(json.data ?? []);
-      })
-      .catch((e: Error) => !cancelled && setError(e.message))
-      .finally(() => !cancelled && setLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const q = search.trim().toLowerCase();
   const templates = useMemo(
@@ -207,7 +179,7 @@ export default function BioPagesView() {
         onConfirm={async () => {
           if (!deleting) return;
           const res = await fetch(`/api/bio/pages/${deleting.id}`, { method: "DELETE" });
-          if (res.ok) setPages((prev) => prev.filter((p) => p.id !== deleting.id));
+          if (res.ok) void mutate((prev) => prev?.filter((p) => p.id !== deleting.id), { revalidate: false });
         }}
       />
     </div>

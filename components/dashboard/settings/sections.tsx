@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import type { User } from "@supabase/supabase-js";
@@ -32,6 +31,8 @@ import { createClient } from "@/lib/supabase/client";
 import { PUBLIC_LINK_COLUMNS } from "@/config/linkColumns";
 import { getShortUrl } from "@/lib/utils/getShortUrl";
 import { usePrefs } from "@/hooks/usePrefs";
+import { useResetOnHide } from "@/hooks/useResetOnHide";
+import { refreshLinks } from "@/lib/dashboard/cache";
 import { EXPIRY_OPTIONS, displayNameOf, expiryLabel, initialsOf, type ExpiryDays } from "@/lib/prefs";
 import { PASSWORD_MIN, exportFileName, isEmail, isStrongEnough, passwordChecks, toCsv } from "@/lib/account";
 import {
@@ -241,6 +242,12 @@ export function AccountSection({ user, notify }: SectionProps) {
   const [confirmPw, setConfirmPw] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
   const [pwStatus, setPwStatus] = useState<Status>(null);
+  // Never keep passwords in a page the user has left.
+  useResetOnHide(() => {
+    setCurrentPw("");
+    setNewPw("");
+    setConfirmPw("");
+  });
   const checks = passwordChecks(newPw);
   const canSubmitPw =
     isStrongEnough(newPw) && newPw === confirmPw && (!hasPassword || currentPw.length > 0) && !pwBusy;
@@ -560,7 +567,6 @@ export function AppearanceSection({ notify }: SectionProps) {
 /* ============================== Security ============================== */
 
 export function SecuritySection({ user, notify }: SectionProps) {
-  const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [confirmGlobal, setConfirmGlobal] = useState(false);
@@ -572,8 +578,8 @@ export function SecuritySection({ user, notify }: SectionProps) {
     setBusy(null);
     if (error) return setStatus({ kind: "error", message: error.message });
     if (scope === "others") return notify("Signed out of all other devices");
-    router.replace("/signup");
-    router.refresh();
+    // Full page load: no private data stays in memory.
+    window.location.replace("/signup");
   }
 
   return (
@@ -745,15 +751,12 @@ export function DangerSection({ user, notify }: SectionProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   async function trashAll() {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("links")
-      .update({ is_deleted: true, deleted_at: new Date().toISOString() })
-      .eq("owner", user.id)
-      .eq("is_deleted", false)
-      .select("id");
-    if (error) throw error;
-    notify(`Moved ${data?.length ?? 0} link${data?.length === 1 ? "" : "s"} to trash`);
+    const res = await fetch("/api/links/trash-all", { method: "POST" });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error ?? "Couldn't move your links to trash");
+    const count: number = json.data?.count ?? 0;
+    refreshLinks(user.id);
+    notify(`Moved ${count} link${count === 1 ? "" : "s"} to trash`);
   }
 
   return (

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
+import { useIsClient } from "@/hooks/useIsClient";
 import { track } from "@/lib/analytics/client";
 
 const VITALS = new Set(["LCP", "INP", "CLS", "TTFB", "FCP"]);
@@ -12,6 +13,11 @@ const VITALS = new Set(["LCP", "INP", "CLS", "TTFB", "FCP"]);
  * page views on every route change, uncaught errors, and Core Web Vitals.
  */
 export default function AnalyticsProvider() {
+  // Browser only: the prebuilt HTML of a page has no search params to read.
+  return useIsClient() ? <Tracker /> : null;
+}
+
+function Tracker() {
   const pathname = usePathname();
   const search = useSearchParams();
   const query = search.toString();

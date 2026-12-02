@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth/claims";
+import { forgetLinks } from "@/lib/cache/keys";
 import { updateLinkSchema, linkIdSchema } from "@/lib/validators/links.schems";
 import { deleteFromCloudinary } from "@/lib/utils/cloudinary";
 import bcrypt from "bcryptjs";
@@ -13,20 +15,17 @@ export async function GET(req: Request, { params }: Params) {
   const idCheck = linkIdSchema.safeParse({ linkId });
   if (!idCheck.success) return NextResponse.json({message: "Invalid link ID"}, { status: 422 });
 
-    const {
-        data: { user },
-        error: authError,
-    } = await supabase.auth.getUser();
+    const user = await getSessionUser(supabase);
 
-    if (authError || !user) {
+    if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
   const { data: link, error: dbError } = await supabase
     .from("links")
-    .select("*")
+    .select(PUBLIC_LINK_COLUMNS)
     .eq("id", linkId)
-    .eq("owner", user!.id)
+    .eq("owner", user.id)
     .maybeSingle();
 
   if (dbError || !link) {
@@ -46,12 +45,9 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ message: "Invalid link ID" }, { status: 422 });
   }
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-  if (authError || !user) {
+  if (!user) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
@@ -127,6 +123,9 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ message: "Link not found." }, { status: 404 });
   }
 
+  // The redirect must follow the change immediately.
+  await forgetLinks(user.id, [(link as unknown as { short_code: string }).short_code]);
+
   return NextResponse.json(
     { data: link, message: "Link updated successfully." },
     { status: 200 }
@@ -139,12 +138,9 @@ export async function DELETE(req: Request, { params }: Params) {
   const idCheck = linkIdSchema.safeParse({ linkId });
   if (!idCheck.success) return NextResponse.json({message:"Invalid link ID"}, { status: 422 });
 
- const {
-        data: { user },
-        error: authError,
-    } = await supabase.auth.getUser();
+  const user = await getSessionUser(supabase);
 
-    if (authError || !user) {
+    if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -152,13 +148,15 @@ export async function DELETE(req: Request, { params }: Params) {
     .from("links")
     .delete()
     .eq("id", linkId)
-    .eq("owner", user!.id)
+    .eq("owner", user.id)
     .select()
     .maybeSingle();
 
   if (dbError || !link) {
     return NextResponse.json({ message:"Link not found."} , { status: 422 });
   }
+
+  await forgetLinks(user.id, [link.short_code]);
 
   if (link.qr_code_public_id) {
     await deleteFromCloudinary(link.qr_code_public_id);

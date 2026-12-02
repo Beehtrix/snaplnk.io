@@ -2,7 +2,7 @@
 
 import { track } from "@/lib/analytics/client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { FiAlertCircle, FiArrowLeft, FiArrowRight, FiAtSign, FiCheck, FiX } from "react-icons/fi";
@@ -11,6 +11,8 @@ import { TEMPLATES, type BioTemplate } from "@/lib/bio/templates";
 import { DEFAULT_THEME } from "@/lib/bio/theme";
 import { checkUsername } from "@/lib/bio/reserved";
 import { getBaseUrl } from "@/lib/utils/getShortUrl";
+import { useResetOnHide } from "@/hooks/useResetOnHide";
+import { refreshBioPages } from "@/lib/dashboard/cache";
 import BioPreviewFrame from "./BioPreviewFrame";
 
 const BLANK: BioTemplate = {
@@ -33,7 +35,13 @@ type Availability =
 const withIds = (t: BioTemplate) =>
   t.blocks.map((b, j) => ({ ...b, id: `00000000-0000-4000-8000-${String(j).padStart(12, "0")}` }));
 
-export default function NewBioPage({ initialTemplate }: { initialTemplate: string }) {
+/** The form starts over when another template is linked to (?template=). */
+export default function NewBioPage() {
+  const template = useSearchParams().get("template") ?? "link-hub";
+  return <NewBioPageForm key={template} initialTemplate={template} />;
+}
+
+function NewBioPageForm({ initialTemplate }: { initialTemplate: string }) {
   const router = useRouter();
   const [templateId, setTemplateId] = useState(ALL.some((t) => t.id === initialTemplate) ? initialTemplate : "link-hub");
   const [username, setUsername] = useState("");
@@ -45,6 +53,14 @@ export default function NewBioPage({ initialTemplate }: { initialTemplate: strin
 
   const template = ALL.find((t) => t.id === templateId) ?? BLANK;
   const host = getBaseUrl().replace(/^https?:\/\//, "");
+
+  // Only after the page was created: the form is then done and opens empty next time.
+  useResetOnHide(() => {
+    if (!creating) return;
+    setCreating(false);
+    setUsername("");
+    setAvailability({ state: "idle" });
+  });
 
   function onUsernameChange(raw: string) {
     const value = raw.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 30);
@@ -94,6 +110,7 @@ export default function NewBioPage({ initialTemplate }: { initialTemplate: strin
         return;
       }
       track("bio_page_create", { template: templateId });
+      refreshBioPages();
       router.push(`/dashboard/bio-pages/${json.data.id}/edit`);
     } catch {
       setError("Network error — please try again");

@@ -1,16 +1,13 @@
 "use client"
-import Link from "next/link";
 import { useState } from "react";
 import { FiCopy, FiCheck, FiDownload, FiShare2 } from "react-icons/fi";
 
 export default function RecentLinkActions({
   shortUrl,
-  originalUrl,
   qrCodeUrl,
   title,
 }: {
   shortUrl: string;
-  originalUrl: string;
   qrCodeUrl: string | null;
   title: string;
 }) {
@@ -48,17 +45,17 @@ export default function RecentLinkActions({
 
   return (
     <div className="flex items-center justify-end gap-1 mt-1 pl-12">
-      <ActionButton onClick={handleCopy} title="Copy link" shortUrl={shortUrl}>
+      <ActionButton onClick={handleCopy} title="Copy link">
         {copied ? <FiCheck className="text-emerald-600" /> : <FiCopy />}
       </ActionButton>
 
       {qrCodeUrl && (
-        <ActionButton onClick={handleDownloadQr} title="Download QR code" shortUrl={shortUrl}>
+        <ActionButton onClick={handleDownloadQr} title="Download QR code">
           <FiDownload />
         </ActionButton>
       )}
 
-      <ActionButton onClick={handleShare} title="Share" shortUrl={shortUrl}>
+      <ActionButton onClick={handleShare} title="Share">
         <FiShare2 />
       </ActionButton>
     </div>
@@ -66,24 +63,23 @@ export default function RecentLinkActions({
 }
 
 function ActionButton({
-  shortUrl,
   onClick,
   title,
   children,
 }: {
-  shortUrl: string,
   onClick: () => void;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <Link
-      href={shortUrl}
+    <button
+      type="button"
       onClick={onClick}
       title={title}
+      aria-label={title}
       className="p-1 rounded-md border border-neutral-200 bg-white text-neutral-500 shadow-sm hover:bg-neutral-50 hover:border-neutral-300 hover:text-neutral-900 active:scale-[0.97] transition-all duration-150 text-sm"
     >
       {children}
-    </Link>
+    </button>
   );
 }

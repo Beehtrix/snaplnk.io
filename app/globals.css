@@ -431,3 +431,15 @@ html.dark {
     }
   }
 }
+
+/* Dashboard page change: short enough to never feel like waiting. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: page-enter 120ms ease-out;
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}

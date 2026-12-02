@@ -1,46 +1,18 @@
+"use client";
+
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
-import { getShortUrl } from "@/lib/utils/getShortUrl";
 import { formatDistanceToNow } from "date-fns";
-import {
-  FiBarChart2,
-  FiGlobe,
-  FiMapPin,
-} from "react-icons/fi";
+import { FiBarChart2, FiGlobe, FiMapPin } from "react-icons/fi";
+import { useLinks } from "@/components/dashboard/links/useLinks";
+import { useLastClicks } from "@/hooks/useDashboardData";
+import { getShortUrl } from "@/lib/utils/getShortUrl";
 import RecentLinkActions from "./RecentLinkActions";
 
-export default async function RecentLinksCard() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: links } = await supabase
-    .from("links")
-    .select(
-      "id, title, original_url, short_code, domain, favicon_url, qr_code_url, qr_code_public_id, clicks_count, created_at"
-    )
-    .eq("owner", user!.id)
-    .eq("is_deleted", false)
-    .order("created_at", { ascending: false })
-    .limit(3);
-
-  // pull the most recent click's location per link, for the "last seen from" line
-  const linkIds = links?.map((l) => l.id) ?? [];
-  const { data: recentClicks } = linkIds.length
-    ? await supabase
-        .from("click_events")
-        .select("link_id, country, city, clicked_at")
-        .in("link_id", linkIds)
-        .order("clicked_at", { ascending: false })
-    : { data: [] };
-
-  const lastLocationByLink = new Map<string, { country: string; city: string }>();
-  recentClicks?.forEach((c) => {
-    if (!lastLocationByLink.has(c.link_id)) {
-      lastLocationByLink.set(c.link_id, { country: c.country, city: c.city });
-    }
-  });
+export default function RecentLinksCard() {
+  const { links: allLinks, loading, error } = useLinks();
+  const links = allLinks.slice(0, 3); // newest first
+  // the most recent click's location per link, for the "last seen from" line
+  const { data: lastClicks } = useLastClicks(links.map((l) => l.id));
 
   return (
     <div className="rounded-xl border border-neutral-200/80 bg-white p-5 shadow-[0px_2px_3px_-1px_rgba(0,0,0,0.1),0px_1px_0px_0px_rgba(25,28,33,0.02),0px_0px_0px_1px_rgba(25,28,33,0.08)] h-full flex flex-col">
@@ -55,14 +27,19 @@ export default async function RecentLinksCard() {
       </div>
 
       <div className="space-y-4 flex-1">
-        {links?.length === 0 && (
+        {loading &&
+          [0, 1, 2].map((i) => (
+            <div key={i} aria-hidden className="h-[104px] animate-pulse rounded-lg border border-neutral-200 bg-neutral-100" />
+          ))}
+
+        {!loading && links.length === 0 && (
           <p className="text-xs text-neutral-400 text-center py-8">
-            No links yet — create your first one above.
+            {error ?? "No links yet — create your first one above."}
           </p>
         )}
 
-        {links?.map((link) => {
-          const location = lastLocationByLink.get(link.id);
+        {links.map((link) => {
+          const location = lastClicks?.[link.id];
           const shortUrl = getShortUrl(link.short_code);
 
           return (
@@ -73,12 +50,13 @@ export default async function RecentLinksCard() {
               <div className="flex items-start gap-3">
                 {/* Favicon */}
                 {link.favicon_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={link.favicon_url}
                     alt=""
                     className="w-9 h-9 rounded-full border border-neutral-200 flex-shrink-0 object-cover mt-0.5"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                      e.currentTarget.style.display = "none";
                     }}
                   />
                 ) : (
@@ -88,8 +66,8 @@ export default async function RecentLinksCard() {
                 )}
 
                 <div className="flex-1 min-w-0">
-                  
-                  <a  href={shortUrl}
+                  <a
+                    href={shortUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-medium text-neutral-900 hover:text-blue-600 hover:underline truncate block"
@@ -106,24 +84,17 @@ export default async function RecentLinksCard() {
                     {location && (
                       <span className="flex items-center gap-1">
                         <FiMapPin className="text-[11px]" />
-                        {location.city !== "Unknown" ? `${location.city}, ` : ""}
+                        {location.city && location.city !== "Unknown" ? `${location.city}, ` : ""}
                         {location.country}
                       </span>
                     )}
 
-                    <span>
-                      {formatDistanceToNow(new Date(link.created_at), { addSuffix: true })}
-                    </span>
+                    <span>{formatDistanceToNow(new Date(link.created_at), { addSuffix: true })}</span>
                   </div>
                 </div>
               </div>
 
-              <RecentLinkActions
-                shortUrl={shortUrl}
-                originalUrl={link.original_url}
-                qrCodeUrl={link.qr_code_url}
-                title={link.title || shortUrl}
-              />
+              <RecentLinkActions shortUrl={shortUrl} qrCodeUrl={link.qr_code_url} title={link.title || shortUrl} />
             </div>
           );
         })}
@@ -131,4 +102,3 @@ export default async function RecentLinksCard() {
     </div>
   );
 }
-

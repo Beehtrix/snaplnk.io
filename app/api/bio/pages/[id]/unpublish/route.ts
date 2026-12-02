@@ -3,6 +3,7 @@
 import { requireRealUser } from "@/lib/auth/requireUser";
 import { jsonError } from "@/lib/api/helpers";
 import { pageIdSchema } from "@/lib/bio/schemas";
+import { expireBioPage } from "@/lib/cache/keys";
 import { limitBio, tooManyRequests } from "@/lib/bio/ratelimit";
 
 type Params = { params: Promise<{ id: string }> };
@@ -23,5 +24,13 @@ export async function POST(_req: Request, { params }: Params) {
     console.error("[unpublish] rpc", error);
     return jsonError(500, "Failed to unpublish");
   }
+  const { data: page } = await auth.supabase
+    .from("bio_pages")
+    .select("username")
+    .eq("id", id.data)
+    .eq("owner", auth.user.id)
+    .maybeSingle();
+  expireBioPage(page?.username);
+
   return Response.json({ data: { is_published: false } });
 }

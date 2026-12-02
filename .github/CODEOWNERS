@@ -1,0 +1,12 @@
+# Every pull request asks the maintainer for review.
+* @Hilal-11
+
+# Sensitive areas: database schema, auth, admin, redirects and tracking.
+/supabase/ @Hilal-11
+/lib/supabase/ @Hilal-11
+/lib/admin/ @Hilal-11
+/app/admin/ @Hilal-11
+/app/auth/ @Hilal-11
+/app/[shortCode]/ @Hilal-11
+/app/api/track/ @Hilal-11
+/proxy.ts @Hilal-11

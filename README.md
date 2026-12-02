@@ -1,381 +1,239 @@
+<div align="center">
+
+<img src="public/snaplinklogodark.svg" alt="Snaplnk logo" width="64" height="64" />
+
 # Snaplnk.io
 
-**A fast, modern URL shortener with QR code generation, click analytics, and a clean dashboard.** Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, and Supabase.
+### Short links, QR codes and link-in-bio pages, with analytics, in one dashboard.
 
-Shorten long URLs, generate QR codes automatically, track every click with geo-location and device analytics, and manage everything from a single dashboard.
+**A free, open-source URL shortener.** Make a short link in one click, get a QR code with it, build a link-in-bio page, and see who clicks, from where and on what device.
 
----
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![GitHub stars](https://img.shields.io/github/stars/Hilal-11/snaplnk.io?style=social)](https://github.com/Hilal-11/snaplnk.io/stargazers)
 
-## Features
+[Live app](https://snaplnk.pro) · [Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Contributing](#-contributing) · [Roadmap](#-roadmap)
 
-### Currently Implemented
+<br />
 
-- **URL Shortening** — Create short links with auto-generated 7-character codes (using nanoid with an unambiguous alphabet that excludes 0/O/1/l/I). Custom alias support with uniqueness validation.
-- **QR Code Generation** — Every shortened link gets an auto-generated QR code, uploaded to Cloudinary and downloadable as PNG.
-- **Click Analytics** — Track clicks with device type, browser, OS, country/city/region (via Vercel edge geolocation), referrer domain, and bot detection. Visitor hashing for unique click counting.
-- **Smart Redirect** — 302 redirects that check link activity, expiration dates, and max click limits. Bot traffic is detected and excluded from click counters.
-- **Authentication** — Email/password signup and sign-in, plus Google and GitHub OAuth via Supabase Auth. Password visibility toggle and form validation.
-- **Dashboard** — Personalized greeting with user name and date, four stat cards with sparkline charts (links, clicks, QR codes, bio pages), quick-create link card, click analytics chart with 7d/30d/90d range toggle, recent links card with last-click location, full links table with search/filter/tabs/row actions.
-- **Link Management** — Archive/unarchive, soft delete/restore, copy short URL, download QR code, share via Web Share API, and context menu on each link row.
-- **Command Palette** — Ctrl+K quick-search for navigating dashboard sections with keyboard shortcuts.
-- **Responsive Design** — Mobile drawer navigation, adaptive sidebar, touch-friendly controls.
+<img src="docs/screenshots/qr-codes.png" alt="Snaplnk QR codes dashboard" width="100%" />
 
-### Planned / Placeholder Pages
-
-- Bio pages (link-in-bio landing pages)
-- QR codes management view
-- Archived, expired, deleted links views
-- Tags, custom domains, team/workspace management
-- API keys, billing/subscription, settings
-- Pricing, FAQ, docs, and blog pages
+</div>
 
 ---
 
-## Tech Stack
+## ✨ Features
 
-| Layer | Technology |
+| | |
 |---|---|
-| **Framework** | Next.js 16.2.10 (App Router), React 19.2.4 |
-| **Language** | TypeScript 5 |
-| **Styling** | Tailwind CSS v4, tw-animate-css, clsx, tailwind-merge |
-| **UI** | shadcn/ui (base-nova), @base-ui/react, motion (Framer Motion v12) |
-| **Icons** | lucide-react, react-icons (Feather, Heroicons, BoxIcons, etc.) |
-| **Auth** | Supabase Auth (@supabase/ssr, @supabase/supabase-js) |
-| **Database** | Supabase (PostgreSQL) with RPC functions |
-| **Short Codes** | nanoid (55-char unambiguous alphabet, 7-char codes) |
-| **QR Codes** | qrcode library, Cloudinary for image hosting |
-| **Charts** | Recharts |
-| **Validation** | Zod v4 |
-| **Geolocation** | @vercel/functions (Vercel edge) |
-| **User-Agent Parsing** | ua-parser-js |
-| **Bot Detection** | isbot |
-| **Password Hashing** | bcryptjs |
-| **Date Formatting** | date-fns |
-| **Deployment** | Vercel |
+| 🔗 **Short links** | One-click short links with 7-character codes (no look-alike characters like `0/O` or `1/l`), or your own custom alias. |
+| 📱 **QR codes** | Every link gets a QR code. Grid, compact and list views; filter by active, disabled, expired or hidden; download as PNG. |
+| 👤 **Bio pages** | Link-in-bio pages at `/bio/your-name` with a block editor and templates: Blank, Link Hub and Contact Card (with vCard). Unlimited and free. |
+| 📊 **Analytics** | Clicks over 7, 30 or 90 days, device breakdown, top countries, referrers, and unique visitors. Bots are detected and left out of the counts. |
+| 🏷️ **Organise** | Tags, archive, soft delete with restore, expiry dates and click limits. |
+| ⚡ **Fast to use** | Command palette (<kbd>Ctrl</kbd> + <kbd>K</kbd>), one "Create" button for links, QR codes and bio pages, light and dark themes. |
+| 🔒 **Privacy-friendly** | Raw IP addresses are never stored: visitors are counted with salted hashes, and site analytics skip Do Not Track and GPC visitors. |
+| 🛡️ **Safe by default** | Destination URLs are validated (no `javascript:` or private-network addresses), creation is rate limited, and Row Level Security protects data. |
+| 🧑‍💼 **Admin panel** | Users, links, events and audit log for operators, with CSV export. |
 
 ---
 
-## Project Structure
+## 📸 Screenshots
 
-```
-snaplnk.io/
-├── app/
-│   ├── layout.tsx                    # Root layout (Geist fonts)
-│   ├── page.tsx                      # Landing page (Header + Hero)
-│   ├── globals.css                   # Tailwind v4 + shadcn theme tokens
-│   ├── [shortCode]/
-│   │   └── route.ts                  # GET /:shortCode — redirect handler
-│   ├── (auth)/
-│   │   └── signup/
-│   │       ├── page.tsx              # Auth page wrapper
-│   │       └── SignupClient.tsx      # Full auth UI (email, Google, GitHub)
-│   ├── auth/
-│   │   ├── actions.ts                # Server actions: signUp, signIn, signOut, OAuth
-│   │   └── callback/
-│   │       └── route.ts              # OAuth callback handler
-│   ├── api/
-│   │   ├── links/
-│   │   │   ├── route.ts              # GET (list), POST (create) links
-│   │   │   └── [linkId]/
-│   │   │       └── route.ts          # GET, PATCH, DELETE single link
-│   │   └── analytics/
-│   │       └── overview/
-│   │           └── route.ts          # GET daily click counts
-│   └── dashboard/
-│       ├── layout.tsx                # Auth-protected dashboard shell
-│       ├── page.tsx                  # Main dashboard (greeting, stats, chart, links)
-│       ├── links/page.tsx            # Link management view
-│       ├── analytics/page.tsx        # Placeholder
-│       ├── qr-codes/page.tsx         # Placeholder
-│       ├── bio-pages/page.tsx        # Placeholder
-│       ├── archived/page.tsx         # Placeholder
-│       ├── expired/page.tsx          # Placeholder
-│       ├── deleted/page.tsx          # Placeholder
-│       ├── tags/page.tsx             # Placeholder
-│       ├── domains/page.tsx          # Placeholder
-│       ├── team/page.tsx             # Placeholder
-│       ├── api-keys/page.tsx         # Placeholder
-│       ├── billing/page.tsx          # Placeholder
-│       └── settings/page.tsx         # Placeholder
-├── components/
-│   ├── SnaplnkButton.tsx             # CTA button with hover shimmer
-│   ├── landing/
-│   │   ├── Header.tsx                # Landing nav (scroll-aware, mobile drawer)
-│   │   ├── HeaderAuthSection.tsx     # Auth-aware header controls
-│   │   ├── Hero.tsx                  # Hero with URL input, badge, feature pills
-│   │   └── TrustedSection.tsx        # "Trusted by 2M+" brand logo grid
-│   ├── dashboard/
-│   │   ├── DashboardShell.tsx        # Dashboard layout (sidebar + header + content)
-│   │   ├── DashboardHeader.tsx       # Top bar (breadcrumbs, search, create btn)
-│   │   ├── Sidebar.tsx               # Navigation sidebar (Overview/Manage/Account)
-│   │   ├── UserMenu.tsx              # User avatar dropdown menu
-│   │   ├── SearchBox.tsx             # Command palette (Ctrl+K)
-│   │   └── main/
-│   │       ├── DashboardGreeting.tsx  # "Welcome back, {name}" with date
-│   │       ├── StatsOverview.tsx      # 4 stat cards with sparklines
-│   │       ├── StatCard.tsx           # Reusable stat card
-│   │       ├── CreateLinkCard.tsx     # Quick-create link input
-│   │       ├── AnalyticsChart.tsx     # Click analytics area chart (7d/30d/90d)
-│   │       ├── RecentLinksCard.tsx    # Recent 3 links with click locations
-│   │       ├── RecentLinkActions.tsx  # Copy, download QR, share
-│   │       └── LinksTable.tsx         # Full links table with search/actions
-│   └── ui/
-│       ├── card.tsx                   # shadcn/ui Card
-│       └── interactive-grid-pattern.tsx  # Grid SVG pattern (hero background)
-├── config/
-│   ├── headerConfig.ts               # Landing page nav items
-│   └── routeLabels.ts                # Dashboard breadcrumb labels
-├── hooks/
-│   └── useUser.tsx                   # Supabase auth user hook
-├── lib/
-│   ├── utils.ts                      # cn() utility
-│   ├── supabase/
-│   │   ├── client.ts                 # Browser-side Supabase client
-│   │   ├── server.ts                 # Server-side Supabase client
-│   │   └── middleware.ts             # Middleware Supabase client factory
-│   ├── utils/
-│   │   ├── generateShortCode.ts      # nanoid 7-char code generator
-│   │   ├── generateQrCode.ts         # QR code buffer generator
-│   │   ├── cloudinary.ts             # Cloudinary upload/delete
-│   │   └── parseClickInfo.ts         # Click metadata extraction
-│   └── validators/
-│       └── links.schems.ts           # Zod schemas for create/update link
-├── public/                           # Static assets (logos, images)
-├── proxy.ts                          # Supabase auth middleware
-├── next.config.ts                    # Next.js configuration
-├── package.json                      # Dependencies & scripts
-├── tsconfig.json                     # TypeScript configuration
-├── components.json                   # shadcn/ui configuration
-├── eslint.config.mjs                 # ESLint flat config
-└── postcss.config.mjs                # PostCSS (Tailwind)
-```
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/bio-pages.png" alt="Bio pages with templates" />
+      <p align="center"><b>Bio pages</b>: start from a template, publish in one click</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/analytics-dark.png" alt="Analytics in dark mode" />
+      <p align="center"><b>Analytics</b>: clicks, devices and countries</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/qr-codes-dark.png" alt="QR codes list view in dark mode" />
+      <p align="center"><b>QR codes</b>: list view, dark mode</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/create.png" alt="Create a short link, QR code or bio page" />
+      <p align="center"><b>Create</b>: a short link, QR code or bio page</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Database Schema
-
-The project uses Supabase (PostgreSQL). Key tables inferred from the code:
-
-### `links`
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | uuid | Primary key |
-| `owner` | uuid | References auth.users |
-| `title` | text | Optional display name |
-| `original_url` | text | Destination URL |
-| `short_code` | text | Unique slug (unique constraint) |
-| `domain` | text | snaplnk.io or custom |
-| `is_custom_alias` | boolean | Whether alias was user-defined |
-| `qr_code_url` | text | Cloudinary QR code URL |
-| `qr_code_public_id` | text | Cloudinary public ID for deletion |
-| `favicon_url` | text | Site favicon |
-| `clicks_count` | integer | Denormalized total clicks |
-| `unique_clicks_count` | integer | Unique visitor count |
-| `tags` | text[] | Array of tags |
-| `is_active` | boolean | Whether link is active |
-| `is_deleted` | boolean | Soft delete flag |
-| `archived_link` | boolean | Archive flag |
-| `expires_at` | timestamptz | Link expiration |
-| `max_clicks` | integer | Max click limit |
-| `is_password_protected` | boolean | Password gate |
-| `password_hash` | text | bcrypt hash |
-| `utm_source` | text | UTM tracking |
-| `utm_medium` | text | UTM tracking |
-| `utm_campaign` | text | UTM tracking |
-| `created_at` | timestamptz | |
-| `updated_at` | timestamptz | |
-| `archived_at` | timestamptz | |
-| `deleted_at` | timestamptz | |
-| `last_clicked_at` | timestamptz | |
-
-### `click_events`
-
-| Column | Type | Notes |
-|---|---|---|
-| `id` | uuid | Primary key |
-| `link_id` | uuid | References links.id |
-| `ip_address` | text | |
-| `user_agent` | text | |
-| `referrer` | text | |
-| `referrer_domain` | text | |
-| `country` | text | |
-| `country_code` | text | |
-| `city` | text | |
-| `region` | text | |
-| `device_type` | text | mobile, tablet, desktop |
-| `browser` | text | |
-| `browser_version` | text | |
-| `os` | text | |
-| `os_version` | text | |
-| `is_bot` | boolean | Bot detection flag |
-| `visitor_hash` | text | SHA-256 of IP + UA |
-| `clicked_at` | timestamptz | |
-
-### Supabase RPC Functions
-
-- `increment_clicks(p_link_id)` — Atomically increments click count
-- `daily_link_counts(p_owner, p_days)` — Daily link creation counts
-- `daily_click_counts(p_owner, p_days)` — Daily click totals
-- `daily_qr_counts(p_owner, p_days)` — Daily QR generation counts
-- `daily_bio_page_counts(p_owner, p_days)` — Daily bio page counts (placeholder)
-- `get_daily_clicks_for_owner(p_owner, p_days)` — Daily click data for analytics chart
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| `POST` | `/api/links` | Create a short link | Required |
-| `GET` | `/api/links` | List user's links (with pagination, archive filter) | Required |
-| `GET` | `/api/links/:id` | Get single link details | Required |
-| `PATCH` | `/api/links/:id` | Update link (title, tags, archive, delete, etc.) | Required |
-| `DELETE` | `/api/links/:id` | Permanently delete a link (removes QR from Cloudinary) | Required |
-| `GET` | `/api/analytics/overview?range=7d\|30d\|90d` | Daily click counts for authenticated user | Required |
-| `GET` | `/:shortCode` | Redirect to original URL and log click | Public |
-
----
-
-## Getting Started
+## 🚀 Quick start
 
 ### Prerequisites
 
-- Node.js 18+
-- A Supabase project (for auth + database)
-- A Cloudinary account (for QR code image hosting)
+- **Node.js 20+** and npm
+- A free **[Supabase](https://supabase.com)** project (Postgres + Auth)
+- A free **[Cloudinary](https://cloudinary.com)** account (stores QR code images)
+- *Optional:* an **[Upstash Redis](https://upstash.com)** database for rate limiting. Without it, an in-memory limiter is used.
 
-### Setup
+### 1. Clone and install
 
 ```bash
-# Clone the repository
-git clone <repo-url>
-cd snaplnk.io
-
-# Install dependencies
-npm install
+git clone https://github.com/Hilal-11/snaplnk.io.git
 ```
 
-### Environment Variables
-
-Create a `.env` file in the project root:
-
-```env
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
+```bash
+cd snaplnk.io && npm install
 ```
 
-### Supabase Setup
+### 2. Configure environment
 
-1. Create a Supabase project at [supabase.com](https://supabase.com)
-2. Enable Email/Password, Google, and GitHub auth providers
-3. Create the `links` and `click_events` tables (see schema above)
-4. Enable Row Level Security (RLS) policies for both tables
-5. Create the RPC functions listed in the schema section
+```bash
+cp .env.example .env
+```
 
-### Cloudinary Setup
+Fill in the values. Every variable is explained in [`.env.example`](.env.example):
 
-1. Create a Cloudinary account at [cloudinary.com](https://cloudinary.com)
-2. Get your cloud name, API key, and API secret from the dashboard
+| Variable | Required | What it's for |
+|---|---|---|
+| `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_SITE_URL` | ✅ | Origin used for short links, sitemap and auth redirects |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Supabase project |
+| `SUPABASE_SERVICE_ROLE_KEY` | ✅ | Server-only: tracking pipeline and admin |
+| `CLOUDINARY_*` | ✅ | QR code image hosting |
+| `ANALYTICS_SALT` | ✅ | Salt for hashing visitor IPs (32+ random characters) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional | Shared rate limiting |
+| `ADMIN_EMAILS`, `ADMIN_SESSION_SECRET` | Optional | Admin panel access |
 
-### Run
+> Never commit `.env` files. They are already in `.gitignore`.
+
+### 3. Set up the database
+
+Enable **Email**, and optionally **Google** and **GitHub**, providers in Supabase Auth. Then apply the migrations in [`supabase/migrations`](supabase/migrations):
+
+```bash
+npx supabase link --project-ref your-project-ref
+```
+
+```bash
+npx supabase db push
+```
+
+> ⚠️ **Known gap:** the core `links` and `click_events` tables and their RPC functions are not in the migrations yet, so a fresh database is incomplete. Adding them is [issue #18](https://github.com/Hilal-11/snaplnk.io/issues/18); help is very welcome.
+
+### 4. Run it
 
 ```bash
 npm run dev
 ```
 
-Opens at [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000).
 
 ### Scripts
 
-```bash
-npm run dev      # Start development server
-npm run build    # Production build
-npm start        # Start production server
-npm run lint     # Run ESLint
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the Vitest suite (260+ tests) |
+| `npm run test:watch` | Tests in watch mode |
+
+---
+
+## 🛠 Tech stack
+
+| Layer | Tools |
+|---|---|
+| Framework | [Next.js 16](https://nextjs.org) (App Router), [React 19](https://react.dev), TypeScript |
+| Styling & UI | [Tailwind CSS 4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), Base UI, [Motion](https://motion.dev), Lucide and React Icons |
+| Data & auth | [Supabase](https://supabase.com): Postgres, Auth (email, Google, GitHub), Row Level Security, RPC functions |
+| Short codes | nanoid with an unambiguous alphabet |
+| QR codes | `qrcode`, hosted on Cloudinary |
+| Analytics | `@vercel/functions` geolocation, `ua-parser-js`, `isbot`, Recharts |
+| Rate limiting | Upstash Redis (`@upstash/ratelimit`) with in-memory fallback |
+| Validation | Zod 4 |
+| Tests | Vitest |
+| Hosting | [Vercel](https://vercel.com) |
+
+---
+
+**Creating a link:** `POST /api/links` validates the destination URL, checks the custom alias against reserved words, generates a short code, renders the QR code, uploads it to Cloudinary and stores the link.
+
+## 📁 Project structure
+
+```text
+app/
+  [shortCode]/        redirect handler for short links
+  bio/[username]/     public bio pages
+  dashboard/          links, QR codes, bio pages, analytics, tags, settings…
+  admin/              admin panel (users, links, events, audit log)
+  api/                links, analytics, bio, track, account, admin
+  (auth)/, auth/      sign up / sign in, OAuth callback
+components/
+  dashboard/          dashboard UI by feature (links, bio, analytics, settings…)
+  landing/            marketing site
+  bio/                bio page renderer
+lib/
+  validators/         Zod schemas and URL safety checks
+  bio/                blocks, templates, themes, reserved names, publishing
+  analytics/          event tracking and hashing
+  admin/              access control, queries, CSV export
+  supabase/           browser, server and admin clients
+supabase/
+  migrations/         SQL schema
+  tests/              RLS and query tests
+proxy.ts              session refresh and route protection
 ```
 
 ---
 
-## Architecture Highlights
+## 🤝 Contributing
 
-### URL Shortening Flow
+Contributions of every size are welcome: bug fixes, bio page templates, analytics charts, tests and docs.
 
-1. User enters a URL on the landing page or dashboard
-2. `POST /api/links` validates the URL and optionally checks custom alias uniqueness
-3. A 7-character short code is generated via `nanoid` (alphabet: `23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz`)
-4. A QR code is generated as a `Buffer` via the `qrcode` library
-5. The QR buffer is uploaded to Cloudinary via `streamifier`
-6. The link record is inserted into Supabase with the QR URL
+1. Read the **[contributing guide](CONTRIBUTING.md)** and our **[Code of Conduct](CODE_OF_CONDUCT.md)**.
+2. Pick an issue labelled **[`good first issue`](https://github.com/Hilal-11/snaplnk.io/labels/good%20first%20issue)** and comment that you're on it.
+3. Fork, branch, make your change, and check that `npm run lint` and `npm test` pass.
+4. Open a pull request using the template.
 
-### Redirect Flow
-
-1. Visitor hits `GET /:shortCode`
-2. Server reads the link from the Redis cache, or from Supabase (`is_active = true` and `is_deleted = false`) if it isn't cached
-3. Checks `expires_at` (if set) and `max_clicks` (if set)
-4. If valid, schedules `logClick` with `after()`, so it runs once the redirect has been sent (browser prefetches are not counted):
-   - Parses IP, user-agent, referrer, geolocation (Vercel edge), device type, browser, OS
-   - Detects bots via `isbot` (bots are logged but don't increment the click counter)
-   - Generates a `visitor_hash` (SHA-256 of IP + user-agent) for unique visitor counting
-   - Inserts a `click_events` row and calls `increment_clicks` RPC
-5. Redirects (302) to the original URL
-
-### Caching
-
-| What | Where | Kept for | Cleared by |
-| --- | --- | --- | --- |
-| Page frames | Next.js static shells (`cacheComponents`) | until the next deploy | deploy |
-| Links, stats, clicks, bio page list | Browser memory (SWR, `lib/dashboard`) | while the tab is open, refreshed in the background | edits in the dashboard, sign out |
-| Short-link lookups, stats and daily clicks | Upstash Redis (`lib/cache`) | 60 seconds | `forgetLinks()` |
-| Public bio pages | Next.js `use cache` (tag `bio:<username>`) | refreshed after 60 seconds, dropped after 10 minutes | `expireBioPage()` |
-| Admin charts | Next.js `use cache: remote` (tag `admin-stats`) | refreshed after 60 seconds, dropped after 5 minutes | admin delete actions |
-
-Rules when adding code:
-
-- A route that creates, changes or deletes links must call `forgetLinks(userId, shortCodes)`.
-- A route that publishes, unpublishes or deletes a bio page must call `expireBioPage(username)`.
-- Change links through the API, not straight from the browser, or the redirect cache won't know.
-- Private data never goes into a shared server cache without the user id in its key.
-- Dashboard pages read data with the hooks in `hooks/useDashboardData.ts` and `useLinks`.
-- Check the login with `getCurrentUser()` / `requireRealUser()` (reads the token, no network). Use `requireRealUser({ fresh: true })` for actions that can't be undone.
-- If Redis is missing or slow, everything still works from the database.
-
-### Analytics
-
-- Daily click counts are fetched via the `get_daily_clicks_for_owner` RPC
-- The dashboard renders an area chart using Recharts with 7d/30d/90d range toggles
-- Stat cards show sparkline trends over the last 10 days with percentage change
-- Recent links display the last click location (city, country) per link
+Found a security problem? Please follow the **[security policy](SECURITY.md)** and report it privately.
 
 ---
 
-## Configuration
+## 🗺 Roadmap
 
-- **Next.js** — `next.config.ts` allows custom dev origins
-- **TypeScript** — Strict mode enabled, path alias `@/*` maps to root
-- **Tailwind CSS v4** — Theme defined in `globals.css` with OKLCH color tokens, light and dark modes, custom radii
-- **shadcn/ui** — Configured with `base-nova` style in `components.json`
-- **ESLint** — Flat config with `eslint-config-next` (core-web-vitals + TypeScript)
+- [x] Short links with custom aliases, expiry and click limits
+- [x] QR codes for every link
+- [x] Bio pages with templates
+- [x] Click analytics (devices, countries, referrers)
+- [x] Tags, archive, trash, admin panel
+- [ ] [Password-protected links](https://github.com/Hilal-11/snaplnk.io/issues/16)
+- [ ] [Custom domains](https://github.com/Hilal-11/snaplnk.io/issues/31)
+- [ ] [QR code styling and SVG download](https://github.com/Hilal-11/snaplnk.io/issues/29)
+- [ ] [UTM builder](https://github.com/Hilal-11/snaplnk.io/issues/30)
+- [ ] [Public API with API keys](https://github.com/Hilal-11/snaplnk.io/issues/32)
+- [ ] [Bio page image uploads](https://github.com/Hilal-11/snaplnk.io/issues/33) and [view analytics](https://github.com/Hilal-11/snaplnk.io/issues/34)
 
----
-
-## Current Status
-
-Version **0.1.0** — Early stage. Core URL shortening, QR generation, redirect, click analytics, and dashboard are functional. Many dashboard sections (analytics detail view, QR management, bio pages, tags, domains, team, billing, settings) are placeholder pages awaiting implementation.
-
----
-
-## Author
-
-Built by [Hiala](https://hila-11.com) — based in Srinagar, Kashmir.
+See the full **[🗺️ Roadmap](https://github.com/Hilal-11/snaplnk.io/issues/38)**.
 
 ---
 
-## License
+## ⭐ Support
 
-MIT
+If Snaplnk is useful to you, **give it a star**. It helps more people find the project.
+
+[![Star on GitHub](https://img.shields.io/github/stars/Hilal-11/snaplnk.io?style=for-the-badge&logo=github)](https://github.com/Hilal-11/snaplnk.io/stargazers)
+
+---
+
+## 📜 License
+
+[MIT](LICENSE). Free to use, modify and self-host.
+
+<div align="center">
+<br />
+Made in Kashmir by <a href="https://github.com/Hilal-11">Hilal</a> and contributors.
+</div>

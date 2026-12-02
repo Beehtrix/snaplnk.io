@@ -1,0 +1,25 @@
+name: 👤 Bio page template idea
+description: Propose or contribute a bio page template or block
+title: "[Bio template]: "
+labels: ["area: bio", "enhancement"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Template or block name
+      placeholder: e.g. Musician, Restaurant menu, Event
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Design idea
+      description: Who is it for, and what does it include? Mock-ups or references are welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to build this myself

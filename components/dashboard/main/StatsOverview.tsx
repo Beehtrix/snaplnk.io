@@ -37,6 +37,36 @@ export default function StatsOverview() {
   const totalQr = links.filter((l) => l.qr_code_url).length;
   const totalBio = 0; // wire up once bio_pages table/query is available
 
+  const [
+    { data: links },
+    { count: bioCount },
+    { data: dailyLinks },
+    { data: dailyClicks },
+    { data: dailyQr },
+    { data: dailyBio },
+  ] = await Promise.all([
+    supabase
+      .from("links")
+      .select("clicks_count, qr_code_url")
+      .eq("owner", user!.id)
+      .eq("is_deleted", false),
+    supabase
+      .from("bio_pages")
+      .select("id", { count: "exact", head: true })
+      .eq("owner", user!.id),
+    // Daily created-link counts, last 10 days — swap table/column names for your schema
+    supabase.rpc("daily_link_counts", { p_owner: user!.id, p_days: 10 }),
+    supabase.rpc("daily_click_counts", { p_owner: user!.id, p_days: 10 }),
+    supabase.rpc("daily_qr_counts", { p_owner: user!.id, p_days: 10 }),
+    supabase.rpc("daily_bio_page_counts", { p_owner: user!.id, p_days: 10 }),
+  ]);
+
+  const totalLinks = links?.length ?? 0;
+  const totalClicks = links?.reduce((sum, l) => sum + (l.clicks_count || 0), 0) ?? 0;
+  const totalQr = links?.filter((l) => l.qr_code_url).length ?? 0;
+  const totalBio = bioCount ?? 0;
+
+
   const cards = [
     { label: "Total Links Create", value: links.length, rows: stats?.links, rangeMax: 100 },
     { label: "Total Clicks", value: totalClicks, rows: stats?.clicks, rangeMax: 1000 },
@@ -60,12 +90,36 @@ export default function StatsOverview() {
         );
       })}
       <StatCard
+        label="Total Links Created"
+        value={totalLinks.toLocaleString()}
+        change={pctChange(linksSpark)}
+        sparkline={linksSpark.some((v) => v > 0) ? linksSpark : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}
+        rangeMin={0}
+        rangeMax={Math.max(...linksSpark, 100)}
+      />
+      <StatCard
+        label="Total Clicks"
+        value={totalClicks.toLocaleString()}
+        change={pctChange(clicksSpark)}
+        sparkline={clicksSpark.some((v) => v > 0) ? clicksSpark : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}
+        rangeMin={0}
+        rangeMax={Math.max(...clicksSpark, 1000)}
+      />
+      <StatCard
+        label="Total QR Codes"
+        value={totalQr.toLocaleString()}
+        change={pctChange(qrSpark)}
+        sparkline={qrSpark.some((v) => v > 0) ? qrSpark : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}
+        rangeMin={0}
+        rangeMax={Math.max(...qrSpark, 100)}
+      />
+      <StatCard
         label="Total Bio Pages"
         value={totalBio.toLocaleString()}
-        change={0}
-        sparkline={[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+        change={pctChange(bioSpark)}
+        sparkline={bioSpark.some((v) => v > 0) ? bioSpark : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}
         rangeMin={0}
-        rangeMax={100}
+        rangeMax={Math.max(...bioSpark, 100)}
       />
     </div>
   );

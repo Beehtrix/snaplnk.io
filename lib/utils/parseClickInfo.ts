@@ -4,6 +4,22 @@ import { isbot } from "isbot";
 import { visitorHash } from "@/lib/analytics/hash";
 import type { NextRequest } from "next/server";
 
+const regionNames =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
+
+export function resolveCountryName(code: string | null | undefined): string {
+  if (!code) return "Unknown";
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(normalized)) return code.trim() || "Unknown";
+  try {
+    return regionNames?.of(normalized) || normalized;
+  } catch {
+    return normalized;
+  }
+}
+
 export interface ClickInfo {
   /** Always null: raw IPs are not stored. Kept for the existing column. */
   ip_address: null;
@@ -58,7 +74,7 @@ export function parseClickInfo(request: NextRequest): ClickInfo {
     user_agent: userAgentString || null,
     referrer: rawReferrer,
     referrer_domain: referrerDomain,
-    country: geo.country || "Unknown",
+    country: resolveCountryName(geo.country),
     country_code: geo.country || null,
     city: geo.city || "Unknown",
     region: geo.countryRegion || null,

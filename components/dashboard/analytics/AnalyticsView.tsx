@@ -15,6 +15,7 @@ import {
   FiEye,
   FiUsers,
   FiTablet,
+  FiGlobe,
 } from "react-icons/fi";
 import {
   AreaChart,
@@ -81,18 +82,35 @@ function timeAgo(dateString: string): string {
   });
 }
 
-function countryFlag(code: string | null): string {
-  if (!code || code.length !== 2) return "";
-  try {
-    return String.fromCodePoint(
-      ...code
-        .toUpperCase()
-        .split("")
-        .map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)
-    );
-  } catch {
-    return "";
+const regionDisplayNames =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
+
+function formatCountryName(country: string | null, code: string | null): { name: string; code: string | null } {
+  const normalizedCode = code && /^[A-Za-z]{2}$/.test(code.trim()) ? code.trim().toUpperCase() : null;
+  if (normalizedCode && regionDisplayNames) {
+    try {
+      const resolved = regionDisplayNames.of(normalizedCode);
+      if (resolved) return { name: resolved, code: normalizedCode };
+    } catch {
+      // fall through to stored country string
+    }
   }
+  const trimmed = country?.trim() || "";
+  if (!trimmed || trimmed.toLowerCase() === "unknown") {
+    return { name: "Unknown", code: null };
+  }
+  if (/^[A-Za-z]{2}$/.test(trimmed) && regionDisplayNames) {
+    const iso = trimmed.toUpperCase();
+    try {
+      const resolved = regionDisplayNames.of(iso);
+      if (resolved) return { name: resolved, code: iso };
+    } catch {
+      // fall through
+    }
+  }
+  return { name: trimmed, code: normalizedCode };
 }
 
 /* ---------- Top Links Table ---------- */
@@ -311,8 +329,9 @@ function CountryBreakdown({ events }: { events: ClickEvent[] }) {
   const data = useMemo(() => {
     const counts: Record<string, { value: number; code: string | null }> = {};
     events.forEach((e) => {
-      const name = e.country || "Unknown";
-      if (!counts[name]) counts[name] = { value: 0, code: e.country_code };
+      const { name, code } = formatCountryName(e.country, e.country_code);
+      if (!counts[name]) counts[name] = { value: 0, code };
+      else if (!counts[name].code && code) counts[name].code = code;
       counts[name].value++;
     });
     return Object.entries(counts)
@@ -347,9 +366,18 @@ function CountryBreakdown({ events }: { events: ClickEvent[] }) {
               key={d.name}
               className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 flex flex-col items-center text-center hover:border-neutral-200 hover:bg-white transition-all"
             >
-              <span className="text-2xl leading-none mb-2">
-                {countryFlag(d.code) || "🌍"}
-              </span>
+              <div className="h-7 flex items-center justify-center mb-2">
+                {d.code ? (
+                  <span
+                    className="inline-flex items-center justify-center rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-semibold tracking-wider text-neutral-700"
+                    aria-label={d.name}
+                  >
+                    {d.code}
+                  </span>
+                ) : (
+                  <FiGlobe size={20} className="text-neutral-400" aria-label="Unknown country" />
+                )}
+              </div>
               <p className="text-xs font-medium text-neutral-700 truncate max-w-full">
                 {d.name}
               </p>
